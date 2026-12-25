@@ -1186,3 +1186,4 @@ Sidebar and page card after the layout of the user's app Cowboy. Neutral colours
 - [x] Task 285 — `DateRangeFilter`: Today, 7d, 30d, All time
 - [x] Task 286 — Tests: periods and `RecordingActivity`; 356 Swift tests pass
 - [x] Task 287 — Tried by the user; the bar with library size and theme buttons removed (theme stays in Settings)
+- [ ] Task 288 — Check that an installed 1.2.0 updates to 1.3.0 through Sparkle
