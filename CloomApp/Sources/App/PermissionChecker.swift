@@ -23,13 +23,13 @@ enum PermissionKind: String, CaseIterable, Identifiable {
         switch self {
         case .screenRecording: "Captures your entire screen, a specific window, or a selected region so Cloom can create the recording."
         case .camera: "Shows your webcam as a floating bubble overlay on recordings — great for presentations and walkthroughs."
-        case .microphone: "Records your voice narration and system audio so viewers can hear what you're explaining."
+        case .microphone: "Records your voice so viewers can hear what you're explaining."
         case .accessibility: "Powers global keyboard shortcuts (start/stop/pause recording from anywhere) and click emphasis effects."
         }
     }
 
     var isOptional: Bool {
-        self == .accessibility
+        self != .screenRecording
     }
 
     var icon: String {

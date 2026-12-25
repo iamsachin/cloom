@@ -65,6 +65,14 @@ func extractAudioFromVideo(videoPath: String) async throws -> String {
     return outputURL.path
 }
 
+/// False only for complete silence, as in a recording made with the mic and system audio off.
+func hasSound(audioPath: String) async -> Bool {
+    guard let silent = try? detectSilence(audioPath: audioPath, thresholdDb: -80, minDurationMs: 100),
+          let duration = try? await AVURLAsset(url: URL(fileURLWithPath: audioPath)).load(.duration) else { return true }
+    let silentMs = silent.reduce(0) { $0 + $1.endMs - $1.startMs }
+    return Double(silentMs) < duration.seconds * 1000 - 300
+}
+
 /// Calculate the number of chunks needed to split a file under a size limit.
 func calculateChunkCount(fileSize: Int, maxChunkBytes: Int) -> Int {
     guard fileSize > maxChunkBytes, maxChunkBytes > 0 else { return 1 }

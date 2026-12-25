@@ -1,6 +1,6 @@
 # Swift Modules Detail
 
-## App/ — Application Lifecycle & Navigation (8 files)
+## App/ — Application Lifecycle & Navigation (14 files)
 
 **Responsibilities:**
 - `@main` SwiftUI App with `MenuBarExtra` + single `Window` scene (no separate Editor window)
@@ -20,14 +20,17 @@
 - `PermissionChecker: @MainActor ObservableObject` — live polling for Screen Recording, Camera, Mic, Accessibility TCC permissions
 - `OnboardingView` — step-by-step permission setup with live status indicators
 - `HotkeyNames` — `KeyboardShortcuts.Name` extensions for `.toggleRecording` (Cmd+Shift+R) and `.togglePause` (Cmd+Shift+P), using sindresorhus/KeyboardShortcuts library
-- `Theme` — semantic Color extensions with NSColor dynamic provider, 12 adaptive colors, System/Light/Dark picker
+- `LibraryWindow` — opens the library from code that has no SwiftUI environment (notifications, end of a recording)
+- `AboutView` — About window: version, links, Check for Updates
+- `AppFeature` / `FeaturesView` — feature directory; shortcuts are read live, so they match what the user set
+- `Theme` — semantic Color extensions, incl. one colour per meaning on the timeline (`timelineCut`, `timelineTrim`, `timelineBlur`)
 
 **macOS APIs:** `MenuBarExtra`, `Settings` scene, `Window`, `UNUserNotificationCenter`, `NSAppearance`
 **Libraries:** `LaunchAtLogin` (login item), `KeyboardShortcuts` (global hotkeys)
 
 ---
 
-## Capture/ — Screen Capture + Camera + Webcam UI (18 files)
+## Capture/ — Screen Capture + Camera + Webcam UI (17 files)
 
 **Responsibilities:**
 - SCStreamOutput per-frame pipeline (not SCRecordingOutput)
@@ -63,7 +66,7 @@
 
 ---
 
-## Recording/ — Recording State Machine & Coordination (15 files)
+## Recording/ — Recording State Machine & Coordination (33 files)
 
 **Responsibilities:**
 - Central state machine: `idle → selectingContent → countdown → recording → paused → stopping`
@@ -77,17 +80,23 @@
 - Post-recording pipeline (AI orchestration, library save)
 
 **Key Types:**
-- `RecordingCoordinator: @MainActor ObservableObject` — THE source of truth (+ 7 extension files)
+- `RecordingCoordinator: @MainActor ObservableObject` — THE source of truth (+ 12 extension files)
   - `+Annotations.swift` — canvas/toolbar management
   - `+Capture.swift` — capture setup and stream configuration
   - `+CaptureDelegate.swift` — nonisolated AVCaptureVideoDataOutputSampleBufferDelegate
   - `+PauseResume.swift` — pause/resume/segment management
-  - `+PostRecording.swift` — AI pipeline, segment stitching, library save
+  - `+Finish.swift` — stop and save, also after a capture failure or when quitting
+  - `+PostRecording.swift` — segment stitching, library save, AI pipeline, recovery of unfinished recordings
+  - `+Alerts.swift` — every recording alert (failed, interrupted, recovery, quit)
+  - `+Rewind.swift` — rewind and re-record; returns to paused
+  - `+Teleprompter.swift` — teleprompter and its script
   - `+Toggles.swift` — mic/camera/blur/annotation toggle methods
   - `+UI.swift` — window management (bubble, toolbar, annotation, countdown)
   - `+Webcam.swift` — webcam start/stop/preview/adjustments
 - `RecordingState` (enum) — idle, selectingContent, countdown, recording, paused, stopping
-- `RecordingToolbarPanel` — NSPanel with mode selection, mic/camera/blur toggles, draw/click/spotlight controls
+- `RecordingToolbarPanel` — NSPanel for the ready bar and the recording bar
+- `RecordingBarControls` — parts shared by both bars: `DeviceToggles`, `DrawToggle`, `EffectsMenu`, `MicLevelBars`
+- `AnnotationToolRow` — drawing tools and colours, second row while drawing
 - `BubbleControlPill: @MainActor` — NSPanel child of webcam bubble (stop, timer, pause, discard)
 - `DiscardConfirmationWindow` — confirmation dialog
 - `CountdownOverlayWindow` — 3-2-1 countdown overlay
@@ -97,7 +106,7 @@
 
 ---
 
-## Compositing/ — Real-Time Video Compositing (6 files)
+## Compositing/ — Real-Time Video Compositing (7 files)
 
 **Responsibilities:**
 - Real-time webcam overlay onto screen frames during recording (not post-process)
@@ -107,7 +116,8 @@
 - Export progress UI
 
 **Key Types:**
-- `VideoWriter` (actor) — AVAssetWriter wrapper, HEVC encoding, PTS normalization, pixel buffer pool, actor isolation for thread safety
+- `VideoWriter` (actor) — AVAssetWriter wrapper, HEVC encoding, PTS normalization, pixel buffer pool, movie fragments so a crash keeps the file readable
+- `AudioTrackWriter` — one audio track in one format (48 kHz stereo), gaps filled with silence. An empty track would stop the writer from writing fragments
 - `WebcamCompositor: @unchecked Sendable` + 2 extensions (ShapeMask, EmojiFrame) — Metal-backed CIContext, composites webcam frame onto screen frame as circular/rounded/pill overlay with shape masking, theme border, brightness/contrast/saturation adjustments. Thread-safe via OSAllocatedUnfairLock
 - `SegmentStitcher` — AVMutableComposition concatenation of pause/resume segments + audio mixdown for web player compatibility
 - `ExportProgressWindow` — progress modal for export and stitching operations
@@ -116,7 +126,7 @@
 
 ---
 
-## Annotations/ — Drawing & Click Effects (11 files)
+## Annotations/ — Drawing & Click Effects (14 files)
 
 **Responsibilities:**
 - Drawing tools: pen, highlighter, arrow, line, rectangle, ellipse, eraser
@@ -144,7 +154,7 @@
 
 ---
 
-## Editor/ — Post-Recording Video Editing (22 files)
+## Editor/ — Post-Recording Video Editing (54 files)
 
 **Responsibilities:**
 - Non-destructive editing with EditDecisionList (SwiftData @Model)
@@ -159,39 +169,44 @@
 - Chapter navigation (popover list + timeline markers)
 - Bookmark panel (add/edit/delete, seek on click, timeline markers)
 - PiP and fullscreen playback
-- MP4 export with quality selection + brightness/contrast adjustments + subtitle mode
-- MP4 export via ExportService (extracted from EditorExportView)
+- MP4 export with quality, subtitles and social ratio
 - Subtitle export: embedded tx3g track, EDL-aware timing
 
 **Key Types:**
-- `EditorView` — main editor UI (1000x700 window)
-- `EditorState: @Observable @MainActor` + bookmark extension — editing state, current video, EDL, playback position, bookmark CRUD
-- `EditorCompositionBuilder` — transforms EditDecisionList → AVMutableComposition (trim, cuts, stitch, speed)
-- `EditorTimelineView` — Canvas-based waveform + thumbnail strip + red playhead (renamed from TimelineView to avoid SwiftUI collision)
+- `EditorContentView` — preview, timeline, toolbar and one side panel in the main window; `MissingVideoView` if the file is gone
+- `EditorState: @Observable @MainActor` + 5 extensions (`+Edits`, `+AutoCut`, `+Loading`, `+Bookmarks`, `+Comments`) — current video, EDL, playback
+- `EDLUndoManager` — undo/redo snapshots; one drag is one step
+- `ExportClip` — one recording with its own edits. An export is a list of clips: the open video, then the stitched ones
+- `EditorCompositionBuilder` — clips → AVMutableComposition (trim, cuts, speed, joined clips)
+- `EditorTimelineView` — zoomable, scrollable timeline (renamed from TimelineView to avoid SwiftUI collision); parts in `TimelineBackground`, `TimelineMarkers`, `TimelineOverlays`
+- `EditorSidePanel` — Transcript, Notes (bookmarks and comments), Blur, Info
+- `EditorFileMenu` — Finder, copy path or link, thumbnail, transcript export
 - `TrimHandlesView` — yellow drag handles + grayed-out overlay
 - `CutRegionOverlay` — red hatched cut regions + context menu
 - `VideoPreviewView` — AVPlayer wrapper + AVPictureInPictureController coordinator
 - `CaptionOverlayView` — karaoke-style word-by-word highlight with phrase grouping + binary search lookup
 - `TranscriptPanelView` — FlowLayout right sidebar, auto-scroll, click-to-seek, filler word styling
 - `ChapterNavigationView` — popover list + accent color timeline markers/triangles
-- `StitchPanelView` — multi-clip drag-to-reorder
+- `StitchPanelView` — add, order and remove clips, total length, Play Result
 - `SpeedControlView` — 0.25x–4x presets popover
 - `ThumbnailPickerView` — slider + "Use Current Frame" + PNG save
 - `ThumbnailStripGenerator` — generates preview thumbnails for timeline
 - `WaveformGenerator` — AVAssetReader-based audio waveform peak extraction with sqrt normalization
-- `EditorExportView` — quality picker + brightness/contrast sliders, AVAssetExportSession with CIColorControls
+- `EditorExportView` — share sheet: title, Drive link, format, quality, subtitles; Share, Upload to Drive, Export
+- `ExportJob: @Observable @MainActor` — one export, share or upload with progress, cancel and result; also used by the library. `ExportStatusView` shows it
 - `BookmarksPanelView` — add/edit/delete bookmarks, seek on click, highlight near-current-time rows
-- `EditorToolbarView` — playback/cut/chapter/export controls (extracted from EditorView)
+- `EditorToolbarView` — playback, undo, Cut, Clean Up, Speed, Stitch, chapters, captions, timeline zoom
 - `EditorInfoPanel` — info sidebar with title, summary, metadata (extracted from EditorView)
 - `SubtitleExportService` (actor) — subtitle phrase building, EDL-aware timing
-- `ExportService` — MP4 export logic, presetForQuality, passthrough detection (extracted from EditorExportView)
+- `ExportService` — the one path for every export; copies without re-encoding when nothing changed
+- `FrameCompositor` — draws each exported frame: blur first, then fit to the canvas, then the social crop
 - `ExportWriter+Subtitles` — tx3g subtitle track embedding extension
 
 **macOS APIs:** `AVFoundation` (`AVAsset`, `AVAssetImageGenerator`, `AVAssetReader`, `AVMutableComposition`, `AVAssetExportSession`), `AVPictureInPictureController`
 
 ---
 
-## Library/ — Video Library Browser (8 files)
+## Library/ — Video Library Browser (19 files)
 
 **Responsibilities:**
 - Grid view of all recordings with hover preview effect
@@ -200,13 +215,16 @@
 - Full-text search (.searchable, title/summary/transcript SwiftData predicate filtering)
 - Sort/filter (7 sort options, transcript filter)
 - Video context menus (copy path, show in Finder, move to folder, tags, delete)
-- Info sidebar panel (title, full summary, metadata)
-- Storage summary in toolbar ("{count} videos · {size}")
+- Storage summary in the sidebar ("{count} videos · {size}")
 
 **Key Types:**
-- `LibraryView` — main browser grid with `@Query` from SwiftData, hover scale effect on cards
-- `LibrarySidebarView` — flat folder tree + tag section
-- `VideoCardView` — thumbnail + metadata + summary tooltip + tag pills + context menu
+- `LibraryContentView` + 3 extensions (`+Filtering`, `+Toolbar`, `+Actions`) — grid and list with `@Query`, selection, delete, batch export
+- `RecordMenu` / `RecordMenuItems` — start a recording from the library or the empty state
+- `LibraryEmptyState` — says why nothing is shown and what to do
+- `HoverMenu` — "…" button with the same menu as a right-click
+- `LibrarySidebarView` (+ `+Actions`) — flat folder tree, tags, storage summary
+- `VideoLibraryService` — moves files to the Trash, then removes the record
+- `VideoCardView` — thumbnail, title, one line of details, summary, tags
 - `LibraryFilterModels` — sort/filter enums (extracted from LibraryView)
 - `LibraryVideoGrid` — grid item, context menu, selection badge (extracted from LibraryView)
 - `TagEditorView` — 8-preset color picker + tag CRUD
@@ -226,7 +244,7 @@
 
 ---
 
-## Data/ — SwiftData Persistence (9 files)
+## Data/ — SwiftData Persistence (10 files)
 
 **Responsibilities:**
 - Define all `@Model` classes (VideoRecord, FolderRecord, TagRecord, TranscriptRecord, TranscriptWordRecord, ChapterRecord, BookmarkRecord, EditDecisionList, VideoComment, ViewEvent)
@@ -240,20 +258,23 @@
 
 ---
 
-## Settings/ — Preferences (8 files)
+## Settings/ — Preferences (11 files)
 
 **Responsibilities:**
-- Tabbed preferences window (5 tabs)
-- General: launch at startup, notifications, dark mode appearance
-- Recording: FPS, quality, mic/camera device pickers
-- Webcam: shape picker, image adjustments (brightness/contrast/saturation/highlights/shadows), theme swatches, temperature/tint, live preview
-- AI: API key input (file-based storage), auto-transcribe toggle
-- Shortcuts: global hotkey recorder with UCKeyTranslate display strings
+- Tabbed preferences window (7 tabs, grouped by task)
+- General: launch at startup, notifications, appearance, permissions
+- Recording: video, audio and microphone, countdown, save location
+- Camera: device picker, live preview, shape, frame, image adjustments
+- On-screen: keystrokes, teleprompter, Creator Mode
+- Clean-up: silence and filler-word detection
+- Accounts: OpenAI key and auto-transcribe, Google Drive
+- Shortcuts: global hotkey recorder
 - All settings persisted via `@AppStorage` (UserDefaults)
 
 **Key Types:**
 - `SettingsView` — TabView shell (~24 lines)
-- `GeneralSettingsTab`, `RecordingSettingsTab`, `WebcamSettingsTab`, `AISettingsTab`, `ShortcutsSettingsTab`
+- `GeneralSettingsTab`, `RecordingSettingsTab`, `CameraSettingsTab`, `OnScreenSettingsTab`, `CleanUpSettingsTab`, `AccountsSettingsTab`, `ShortcutsSettingsTab`
+- `WordTagsSection` — editable word list shown as tags
 - `MicLevelMonitor` — real-time mic level display via AVCaptureAudioDataOutputSampleBufferDelegate (30Hz timer)
 - `RecordingSettings` — @AppStorage backing types + VideoQuality enum
 
@@ -263,7 +284,7 @@
 
 ---
 
-## AI/ — AI Feature Integration (4 files)
+## AI/ — AI Feature Integration (5 files)
 
 **Responsibilities:**
 - Orchestrate post-recording AI pipeline (runs as Task.detached after recording)
@@ -279,7 +300,7 @@
 **Key Types:**
 - `AIOrchestrator` (actor) — sequences all AI operations
 - `AIProcessingTracker` — tracks which videos are being processed (spinner state)
-- `AudioExtractor` — extract audio track from MP4 for transcription
+- `AudioExtractor` — extract audio track from MP4 for transcription; `hasSound` skips recordings that are completely silent
 - `KeychainService` — file-based API key storage (migrated from Keychain)
 
 ---
@@ -300,8 +321,10 @@
 
 ---
 
-## Shared/ — Utilities (3 files)
+## Shared/ — Utilities (17 files)
 
 - `ThumbnailGenerator` — shared thumbnail extraction utility using AVAssetImageGenerator
 - `SharedCIContext` — thread-safe singleton CIContext (Metal-backed) used across all compositing and rendering
-- `LabeledSlider` — reusable slider component (extracted from WebcamSettingsTab)
+- `LabeledSlider` — reusable slider component
+- `Color+Hex` — tag colours; `LibraryDateFormatting` — "Today, 14:05"; `DurationFormatting` — "4:12"
+- `NotificationService`, `AudioMixBuilder`, `GlassStyle`, `ToolbarToggleButton`, `CloudStatusBadgeView`, `AsyncThumbnailImage`, `VideoMetadataLoader`, `TranscriptGrouping`, `UserDefaultsKeys`, `APIKeyInputView`, `NSScreen+DisplayID`

@@ -44,7 +44,6 @@ struct TranscriptPanelView: View {
                 }
             }
         }
-        .frame(width: 280)
         .background(Color(.controlBackgroundColor))
     }
 
@@ -55,7 +54,7 @@ struct TranscriptPanelView: View {
             // Timestamp
             Text(formatTimestamp(ms: startTime))
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
 
             // Words
             FlowLayout(spacing: 2) {

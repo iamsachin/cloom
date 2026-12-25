@@ -11,15 +11,22 @@ actor AIOrchestrator {
     ///
     /// Runs transcription, filler detection, title/summary/chapter generation,
     /// and silence detection. Results are persisted to SwiftData.
-    /// Fails silently if no API key is configured or auto-transcribe is disabled.
+    /// After a recording it stays quiet if no API key is set or auto-transcribe is off.
+    /// If the user asked for it (`isRequestedByUser`), it says why nothing happened.
     func runPipeline(
         videoRecordID: String,
         audioPath: String,
-        modelContainer: ModelContainer
+        modelContainer: ModelContainer,
+        isRequestedByUser: Bool = false
     ) async {
         // Check API key
         guard let apiKey = KeychainService.loadAPIKey(), !apiKey.isEmpty else {
             logger.info("No API key configured — skipping AI pipeline")
+            if isRequestedByUser {
+                await AIProcessingTracker.shared.stopProcessing(
+                    videoRecordID, failure: "Add your OpenAI key in Settings > Accounts first."
+                )
+            }
             return
         }
 
@@ -28,7 +35,7 @@ actor AIOrchestrator {
         if defaults.object(forKey: UserDefaultsKeys.aiAutoTranscribe) == nil {
             defaults.set(true, forKey: UserDefaultsKeys.aiAutoTranscribe)
         }
-        guard defaults.bool(forKey: UserDefaultsKeys.aiAutoTranscribe) else {
+        guard isRequestedByUser || defaults.bool(forKey: UserDefaultsKeys.aiAutoTranscribe) else {
             logger.info("Auto-transcribe disabled — skipping AI pipeline")
             return
         }
@@ -45,6 +52,12 @@ actor AIOrchestrator {
         } catch {
             logger.error("Audio extraction failed: \(error) — falling back to video file")
             extractedAudioPath = audioPath
+        }
+
+        // Speech recognition makes up words when there is nothing to hear
+        guard await hasSound(audioPath: extractedAudioPath) else {
+            await AIProcessingTracker.shared.stopProcessing(videoRecordID, failure: "This recording has no sound.")
+            return
         }
 
         // Step 1: Transcription (with chunking for large files)
@@ -77,8 +90,9 @@ actor AIOrchestrator {
             logger.info("Transcription complete: \(transcript.words.count) words")
         } catch {
             logger.error("Transcription failed: \(error)")
-            await AIProcessingTracker.shared.stopProcessing(videoRecordID)
-            NotificationService.post(title: "Transcription Failed", body: "\(error)")
+            let reason = Self.describe(error)
+            await AIProcessingTracker.shared.stopProcessing(videoRecordID, failure: reason)
+            NotificationService.post(title: "Transcription Failed", body: reason)
             return
         }
 
@@ -203,6 +217,16 @@ actor AIOrchestrator {
         await AIProcessingTracker.shared.stopProcessing(videoRecordID)
         NotificationService.post(title: "AI Processing Complete", body: "Transcript and summary ready.")
         logger.info("AI pipeline complete for video \(videoRecordID)")
+    }
+
+    /// The core's errors describe themselves as Swift code; show only their message.
+    static func describe(_ error: Error) -> String {
+        switch error as? CloomError {
+        case .IoError(let message), .ApiError(let message), .AudioError(let message), .InvalidInput(let message):
+            message
+        case nil:
+            error.localizedDescription
+        }
     }
 
     /// Build a transcript string with periodic timestamps so the LLM can generate accurate chapter markers.

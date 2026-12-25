@@ -1,10 +1,9 @@
 use crate::CloomError;
-use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::DecoderOptions;
+use symphonia::core::codecs::audio::AudioDecoderOptions;
+use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 
 /// A time range in milliseconds.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -34,39 +33,36 @@ pub fn detect_silence(
         hint.with_extension("mp4");
     }
 
-    let probed = symphonia::default::get_probe()
-        .format(
+    let mut format = symphonia::default::get_probe()
+        .probe(
             &hint,
             mss,
-            &FormatOptions::default(),
-            &MetadataOptions::default(),
+            FormatOptions::default(),
+            MetadataOptions::default(),
         )
         .map_err(|e| CloomError::AudioError {
             msg: format!("Failed to probe audio format: {e}"),
         })?;
 
-    let mut format = probed.format;
-
     // Find the first audio track
-    let track = format
+    let (track_id, codec_params) = format
         .tracks()
         .iter()
-        .find(|t| t.codec_params.codec != symphonia::core::codecs::CODEC_TYPE_NULL)
+        .find_map(|t| Some((t.id, t.codec_params.as_ref()?.audio()?)))
         .ok_or_else(|| CloomError::AudioError {
             msg: "No audio track found".to_string(),
         })?;
 
-    let sample_rate = track
-        .codec_params
+    let sample_rate = codec_params
         .sample_rate
         .ok_or_else(|| CloomError::AudioError {
             msg: "Unknown sample rate".to_string(),
         })?;
 
-    let track_id = track.id;
-
+    // Keep encoder delay in the output, so detected times don't shift (0.6 trims it by default)
+    let decoder_options = AudioDecoderOptions::default().gapless(false);
     let mut decoder = symphonia::default::get_codecs()
-        .make(&track.codec_params, &DecoderOptions::default())
+        .make_audio_decoder(codec_params, &decoder_options)
         .map_err(|e| CloomError::AudioError {
             msg: format!("Failed to create decoder: {e}"),
         })?;
@@ -75,18 +71,15 @@ pub fn detect_silence(
     let estimated_samples = sample_rate as usize * 120; // ~2 min estimate
     let mut all_samples: Vec<f32> = Vec::with_capacity(estimated_samples);
 
+    let mut samples: Vec<f32> = Vec::new();
+
     loop {
         let packet = match format.next_packet() {
-            Ok(p) => p,
-            Err(symphonia::core::errors::Error::IoError(ref e))
-                if e.kind() == std::io::ErrorKind::UnexpectedEof =>
-            {
-                break;
-            }
-            Err(_) => break,
+            Ok(Some(p)) => p,
+            Ok(None) | Err(_) => break,
         };
 
-        if packet.track_id() != track_id {
+        if packet.track_id != track_id {
             continue;
         }
 
@@ -98,14 +91,10 @@ pub fn detect_silence(
             }
         };
 
-        let spec = *decoded.spec();
-        let num_channels = spec.channels.count();
+        let num_channels = decoded.spec().channels().count();
         let num_frames = decoded.frames();
 
-        let mut sample_buf = SampleBuffer::<f32>::new(num_frames as u64, spec);
-        sample_buf.copy_interleaved_ref(decoded);
-
-        let samples = sample_buf.samples();
+        decoded.copy_to_vec_interleaved(&mut samples);
 
         // Mix to mono by averaging channels
         for frame in 0..num_frames {

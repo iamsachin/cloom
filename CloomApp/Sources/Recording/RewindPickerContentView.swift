@@ -70,7 +70,7 @@ struct RewindPickerContentView: View {
             .buttonStyle(.bordered)
             .keyboardShortcut(.cancelAction)
 
-            Button("Confirm Rewind") {
+            Button("Cut Last \(formatTime(model.rewindSeconds))") {
                 onConfirm(model.rewindSeconds)
             }
             .buttonStyle(.glassProminent)

@@ -8,10 +8,9 @@ enum DiscardConfirmation {
         alert.messageText = "Discard Recording?"
         alert.informativeText = "This will stop the current recording and permanently delete it. This action cannot be undone."
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Discard")
+        // Cancel comes first so Return never deletes a recording
         alert.addButton(withTitle: "Cancel")
-        // Make Discard button destructive appearance
-        alert.buttons.first?.hasDestructiveAction = true
-        return alert.runModal() == .alertFirstButtonReturn
+        alert.addButton(withTitle: "Discard").hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }

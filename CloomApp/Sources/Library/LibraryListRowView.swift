@@ -41,7 +41,7 @@ struct LibraryListRowView: View {
 
                 // Tags
                 if !video.tags.isEmpty {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 0) {
                         ForEach(video.tags.prefix(2), id: \.id) { tag in
                             if let onTagTap {
                                 Button {
@@ -49,9 +49,12 @@ struct LibraryListRowView: View {
                                 } label: {
                                     Circle()
                                         .fill(Color(hex: tag.color))
-                                        .frame(width: 8, height: 8)
+                                        .frame(width: 10, height: 10)
+                                        .frame(width: 24, height: 24)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel("Filter by \(tag.name)")
                                 .help("Filter by \(tag.name)")
                             } else {
                                 Circle()
@@ -62,26 +65,32 @@ struct LibraryListRowView: View {
                         }
                         if video.tags.count > 2 {
                             Text("+\(video.tags.count - 2)")
-                                .font(.system(size: 9))
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
 
+                if !FileManager.default.fileExists(atPath: video.filePath) {
+                    Label("File missing", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+
                 // Cloud status
-                CloudStatusBadgeView(videoId: video.id, uploadStatus: video.uploadStatus ?? "", iconFontSize: 10)
+                CloudStatusBadgeView(videoId: video.id, uploadStatus: video.uploadStatus ?? "", iconFontSize: 11)
 
                 // Resolution
                 Text("\(video.width)x\(video.height)")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .frame(width: 72, alignment: .trailing)
                     .monospacedDigit()
 
                 // File size
                 Text(formattedFileSize)
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
 
                 // Duration
@@ -92,10 +101,11 @@ struct LibraryListRowView: View {
                     .monospacedDigit()
 
                 // Date
-                Text(formattedDate)
+                Text(video.createdAt.libraryLabel())
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .frame(width: 80, alignment: .trailing)
+                    .frame(width: 90, alignment: .trailing)
+                    .padding(.trailing, isSelecting ? 0 : 32) // room for the "…" button
 
                 // Selection badge
                 if isSelecting {
@@ -132,18 +142,5 @@ struct LibraryListRowView: View {
         formatter.countStyle = .file
         formatter.allowedUnits = [.useMB, .useGB]
         return formatter.string(fromByteCount: video.fileSizeBytes)
-    }
-
-    private var formattedDate: String {
-        let formatter = DateFormatter()
-        let days = Calendar.current.dateComponents([.day], from: video.createdAt, to: Date()).day ?? 0
-        if days == 0 {
-            formatter.dateFormat = "h:mm a"
-        } else if days < 7 {
-            formatter.dateFormat = "EEE"
-        } else {
-            formatter.dateFormat = "MMM d"
-        }
-        return formatter.string(from: video.createdAt)
     }
 }

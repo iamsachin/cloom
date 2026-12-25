@@ -36,7 +36,7 @@ struct RecordingSettings {
         let defaults = UserDefaults.standard
         let fps = defaults.integer(forKey: UserDefaultsKeys.recordingFPS)
         let qualityRaw = defaults.string(forKey: UserDefaultsKeys.recordingQuality) ?? VideoQuality.medium.rawValue
-        let micID = defaults.string(forKey: UserDefaultsKeys.recordingMicDeviceID)
+        let micID = defaults.string(forKey: UserDefaultsKeys.recordingMicDeviceID).flatMap { $0.isEmpty ? nil : $0 }
         let cameraID = defaults.string(forKey: UserDefaultsKeys.recordingCameraDeviceID)
         let sensitivity = defaults.integer(forKey: UserDefaultsKeys.micSensitivity)
         let creatorMode = defaults.bool(forKey: UserDefaultsKeys.creatorModeEnabled)

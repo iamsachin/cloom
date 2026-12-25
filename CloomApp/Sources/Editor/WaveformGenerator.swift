@@ -47,6 +47,9 @@ actor WaveformGenerator {
 
         let outputSettings: [String: Any] = [
             AVFormatIDKey: kAudioFormatLinearPCM,
+            // Fixed, because the position on the timeline is counted in samples below
+            AVSampleRateKey: 48_000,
+            AVNumberOfChannelsKey: 2,
             AVLinearPCMBitDepthKey: 16,
             AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false,
@@ -61,8 +64,7 @@ actor WaveformGenerator {
             return [Float](repeating: 0, count: peakCount)
         }
 
-        // Estimate total samples from track duration to avoid accumulating all buffers.
-        // PCM output is 16-bit, so default to 48kHz stereo (2 channels) as a reasonable estimate.
+        // Work out the total from the duration to avoid accumulating all buffers.
         let duration = try await asset.load(.duration)
         guard duration.isValid, duration.isNumeric else {
             logger.warning("Audio track has invalid/indefinite duration — returning empty peaks")

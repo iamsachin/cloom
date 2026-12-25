@@ -5,6 +5,36 @@ All notable changes to Cloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Stitch works** — joined clips are now part of the exported, shared or uploaded video, each with its own edits. The panel shows the total length and plays the result.
+- **Recover unfinished recordings** — if Cloom or the Mac stops during a recording, Cloom offers to recover it at the next launch. Quitting during a recording asks first.
+- **Record from the library** — a Record button, and three ways to start on an empty library.
+- **Microphone check** — the ready bar shows the microphone's name and a moving level.
+- **Timeline zoom** — zoom in up to 16×, scroll, and follow the playhead.
+- **Export progress** — every export shows progress, can be cancelled, and ends with Show in Finder or the copied link.
+- Camera picker in Settings, "…" menu on library cards, message for videos whose file was moved, separate About window.
+
+### Changed
+- **Calmer recording bar** — Stop comes first, on-screen effects are in one Effects menu, Discard is in the More menu.
+- **Editor** — Transcript, Notes, Blur and Info share one side panel. Silences and filler words are under Clean Up. File actions are in one menu. Cuts are red, trims yellow, blur purple.
+- **Library cards** — one line of details instead of four coloured labels; readable dates such as "Today, 14:05".
+- **Settings** — grouped by task: General, Recording, Camera, On-screen, Clean-up, Accounts, Shortcuts.
+- **Safer sharing** — Share, Export and Upload always use the edited version. "Share Original…" sends the raw file.
+- Deleted videos go to the Trash. Replacing a video on Google Drive removes the old one only after the new upload has finished.
+- One drag on the timeline is one undo step.
+- The teleprompter keeps its last script.
+- All Swift and Rust packages updated.
+
+### Fixed
+- Blur missing from shared files and social formats, or shown at the wrong time after cuts, trims or speed changes.
+- Recordings lost when macOS ended the capture or resuming failed.
+- Sound damaged when the audio format changed during a recording.
+- Waveform of mono recordings ending halfway.
+- "Transcribing…" that never ended.
+- "Edit Tag…" opening an empty sheet; Return discarding a recording; shortcuts in the Features window not matching your own.
+
 ## [1.1.0] - 2026-04-29
 
 ### Added

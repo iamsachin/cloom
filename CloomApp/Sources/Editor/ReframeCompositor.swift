@@ -1,94 +1,23 @@
-import AVFoundation
 import CoreImage
 import CoreImage.CIFilterBuiltins
-import os.log
 
-private let logger = Logger(subsystem: "com.cloom.app", category: "ReframeCompositor")
-
-/// Builds an AVVideoComposition that reframes video to a target aspect ratio
-/// using per-frame CIImage crop, scale, and background fill.
+/// Reframes a frame to a target aspect ratio using CIImage crop, scale, and background fill.
 enum ReframeCompositor {
 
-    enum ReframeError: LocalizedError {
-        case noVideoTrack
-        case invalidSourceSize
-
-        var errorDescription: String? {
-            switch self {
-            case .noVideoTrack: "No video track found in composition"
-            case .invalidSourceSize: "Source video has invalid dimensions"
-            }
-        }
-    }
-
-    /// Creates a video composition that applies reframing to each frame.
-    static func buildVideoComposition(
-        for asset: AVAsset,
-        config: ReframeConfig
-    ) async throws -> AVVideoComposition {
-        let tracks = try await asset.loadTracks(withMediaType: .video)
-        guard let videoTrack = tracks.first else { throw ReframeError.noVideoTrack }
-
-        let naturalSize = try await videoTrack.load(.naturalSize)
-        guard naturalSize.width > 0 && naturalSize.height > 0 else {
-            throw ReframeError.invalidSourceSize
-        }
-
-        let sourceSize = naturalSize
-        let outputSize = config.outputSize
-        // Flip focusY from screen-space (top-left origin) to CIImage-space (bottom-left origin)
-        let ciFocusY = 1.0 - config.focusY
-
+    /// Crops around the focus point, scales to the target ratio and fills the background.
+    static func reframe(_ image: CIImage, sourceSize: CGSize, config: ReframeConfig) -> CIImage {
         let crop = reframeCropRect(
             for: config.aspectRatio,
             in: sourceSize,
             focusX: config.focusX,
-            focusY: ciFocusY
+            focusY: 1.0 - config.focusY  // screen space (top-left) to CIImage space (bottom-left)
         )
-
-        let frameRate = try await videoTrack.load(.nominalFrameRate)
-        let fps = frameRate > 0 ? Int32(frameRate.rounded()) : 30
-
-        // Create CI filter composition (auto-derives renderSize from asset)
-        let ciComposition = try await AVVideoComposition(
-            applyingFiltersTo: asset,
-            applier: { params in
-                let source = params.sourceImage
-
-                let background = makeBackground(
-                    from: source,
-                    sourceSize: sourceSize,
-                    outputSize: outputSize,
-                    fillStyle: config.backgroundFill
-                )
-
-                let foreground = cropAndScale(
-                    source,
-                    cropRect: crop,
-                    targetSize: outputSize
-                )
-
-                let composite = foreground.composited(over: background)
-                let result = composite.cropped(to: CGRect(origin: .zero, size: outputSize))
-
-                return AVCIImageFilteringResult(resultImage: result, ciContext: SharedCIContext.instance)
-            }
+        let background = makeBackground(
+            from: image, sourceSize: sourceSize, outputSize: config.outputSize, fillStyle: config.backgroundFill
         )
-
-        // Rebuild with custom renderSize for the target aspect ratio
-        let reframeConfig = AVVideoComposition.Configuration(
-            customVideoCompositorClass: ciComposition.customVideoCompositorClass,
-            frameDuration: CMTime(value: 1, timescale: fps),
-            instructions: ciComposition.instructions,
-            renderSize: outputSize
-        )
-        let videoComposition = AVVideoComposition(configuration: reframeConfig)
-
-        logger.info(
-            "Reframe: \(sourceSize.width)x\(sourceSize.height) → \(outputSize.width)x\(outputSize.height)"
-        )
-
-        return videoComposition
+        return cropAndScale(image, cropRect: crop, targetSize: config.outputSize)
+            .composited(over: background)
+            .cropped(to: CGRect(origin: .zero, size: config.outputSize))
     }
 
     // MARK: - Per-Frame Helpers
@@ -175,30 +104,7 @@ enum ReframeCompositor {
             height: config.outputSize.height * scale
         )
 
-        let ciFocusY = 1.0 - config.focusY
-        let crop = reframeCropRect(
-            for: config.aspectRatio,
-            in: sourceSize,
-            focusX: config.focusX,
-            focusY: ciFocusY
-        )
-
-        let background = makeBackground(
-            from: sourceImage,
-            sourceSize: sourceSize,
-            outputSize: config.outputSize,
-            fillStyle: config.backgroundFill
-        )
-
-        let foreground = cropAndScale(
-            sourceImage,
-            cropRect: crop,
-            targetSize: config.outputSize
-        )
-
-        let composite = foreground.composited(over: background)
-            .cropped(to: CGRect(origin: .zero, size: config.outputSize))
-
+        let composite = reframe(sourceImage, sourceSize: sourceSize, config: config)
         let previewImage = composite.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
 
         return SharedCIContext.instance.createCGImage(

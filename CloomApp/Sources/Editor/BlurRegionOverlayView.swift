@@ -30,9 +30,8 @@ struct BlurRegionOverlayView: View {
                         onSelect: {
                             selectedRegionID = selectedRegionID == region.id ? nil : region.id
                         },
-                        onUpdate: { updated in
-                            editorState.updateBlurRegion(updated)
-                        }
+                        onDrag: { editorState.updateBlurRegion($0, isDrag: true) },
+                        onDragEnd: editorState.undoManager.endDrag
                     )
                 }
 
@@ -44,8 +43,8 @@ struct BlurRegionOverlayView: View {
                     let cx = contentRect.minX + (rect.x + rect.width / 2) * contentRect.width
                     let cy = contentRect.minY + (rect.y + rect.height / 2) * contentRect.height
                     Rectangle()
-                        .strokeBorder(Color.red, style: StrokeStyle(lineWidth: 2, dash: [6, 3]))
-                        .background(Rectangle().fill(Color.red.opacity(0.15)))
+                        .strokeBorder(Color.timelineBlur, style: StrokeStyle(lineWidth: 2, dash: [6, 3]))
+                        .background(Rectangle().fill(Color.timelineBlur.opacity(0.15)))
                         .frame(width: w, height: h)
                         .position(x: cx, y: cy)
                         .allowsHitTesting(false)
@@ -144,7 +143,8 @@ private struct BlurRegionRectView: View {
     let contentRect: CGRect
     let isSelected: Bool
     let onSelect: () -> Void
-    let onUpdate: (_ updated: BlurRegion) -> Void
+    let onDrag: (_ updated: BlurRegion) -> Void
+    let onDragEnd: () -> Void
 
     /// Snapshot of the region at drag start — used for both move and resize.
     @State private var dragOrigin: BlurRegion?
@@ -162,10 +162,10 @@ private struct BlurRegionRectView: View {
             // Main rectangle — tap to select, drag to move
             Rectangle()
                 .strokeBorder(
-                    isSelected ? Color.white : Color.red,
+                    isSelected ? Color.white : Color.timelineBlur,
                     style: StrokeStyle(lineWidth: isSelected ? 2.5 : 1.5, dash: [6, 3])
                 )
-                .background(Rectangle().fill(styleColor.opacity(0.2)))
+                .background(Rectangle().fill(Color.timelineBlur.opacity(0.2)))
                 .frame(width: w, height: h)
                 .position(x: cx, y: cy)
                 .gesture(moveGesture)
@@ -197,9 +197,12 @@ private struct BlurRegionRectView: View {
                 var updated = region
                 updated.x = max(0, min(1 - origin.width, origin.x + dx))
                 updated.y = max(0, min(1 - origin.height, origin.y + dy))
-                onUpdate(updated)
+                onDrag(updated)
             }
-            .onEnded { _ in dragOrigin = nil }
+            .onEnded { _ in
+                dragOrigin = nil
+                onDragEnd()
+            }
     }
 
     // MARK: - Resize Handles
@@ -259,16 +262,11 @@ private struct BlurRegionRectView: View {
                     r.width = max(minSize, min(1 - o.x, o.width + dx))
                     r.height = max(minSize, min(1 - o.y, o.height + dy))
                 }
-                onUpdate(r)
+                onDrag(r)
             }
-            .onEnded { _ in dragOrigin = nil }
-    }
-
-    private var styleColor: Color {
-        switch region.style {
-        case .gaussian: .red
-        case .pixelate: .orange
-        case .blackBox: .primary
-        }
+            .onEnded { _ in
+                dragOrigin = nil
+                onDragEnd()
+            }
     }
 }

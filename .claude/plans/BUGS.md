@@ -4,6 +4,150 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ---
 
+## Stitched clips were missing from the export
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** Clips added with Stitch could be ordered, but every export contained only the open video.
+
+**Root cause:** `ExportService` always passed an empty clip list to `EditorCompositionBuilder`, and nothing could preview the result.
+
+**Fix:** An export is now a list of `ExportClip` (the open video, then the stitched ones, each with its own trim, cuts, speed and blur). The builder joins them, subtitles follow each clip's own time, and the Stitch panel has Play Result. Covered by real exports in `EditedExportTests`.
+
+---
+
+## Blur could be missing from a shared video
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** A blurred region was visible in the file after "Share…", after choosing a social ratio, or after exporting from the library. After a cut, trim or speed change it appeared at the wrong time.
+
+**Root cause:** Share and library export sent the source file, the social-ratio path used a compositor without blur, and blur times (source time) were compared with composition time.
+
+**Fix:** Every way out goes through `ExportService`, and `FrameCompositor` draws each frame: blur first, then fit, then crop. Times are mapped per clip. The raw file is only sent by "Share Original…".
+
+---
+
+## A recording could be lost without a message
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** If macOS ended the capture, resuming failed, the app quit or crashed, the recording disappeared. The leftover parts were deleted at the next launch.
+
+**Root cause:** The error paths only logged and went back to idle, and `cleanupOrphanedTempFiles` deleted `cloom_segment_*` files.
+
+**Fix:** Failures run the normal stop-and-save path and say what was saved (`RecordingCoordinator+Finish`, `+Alerts`). Quitting asks first. Segments carry a session id, are written in fragments, stay on disk until the recording is in the library, and are offered for recovery at launch.
+
+---
+
+## Unfinished recordings could not be recovered with the microphone off
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** After a crash the leftover file could not be opened if one audio source had delivered no sound.
+
+**Root cause:** `AVAssetWriter` writes no fragments while one of its tracks is still empty.
+
+**Fix:** `AudioTrackWriter` fills gaps with silence, up to half a second behind the video. Covered by `RecordingSafetyTests`.
+
+---
+
+## Sound could be garbled after the microphone format changed
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** Changing the input device during a recording could damage the sound from that point.
+
+**Root cause:** Samples in a new format were appended to a track that was set up for the old one.
+
+**Fix:** `AudioTrackWriter` converts every source to one format, 48 kHz stereo.
+
+---
+
+## Waveform of mono sound was squeezed into the first half
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** The editor waveform of a mono recording ended halfway along the timeline.
+
+**Root cause:** `WaveformGenerator` calculated positions for stereo but read mono samples.
+
+**Fix:** The reader settings now ask for 48 kHz and two channels, whatever the source has.
+
+---
+
+## One drag needed many undos
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** After dragging a trim handle, ⌘Z moved it back a few pixels at a time.
+
+**Root cause:** Each change during the drag pushed its own undo snapshot.
+
+**Fix:** A drag pushes one snapshot when it starts. Covered by `EDLUndoTests`.
+
+---
+
+## "Edits will be applied" shown for unedited videos
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** The share sheet and the re-encode decision treated a new video as edited.
+
+**Root cause:** `hasEdits` counted a trim end equal to the full length as an edit.
+
+**Fix:** The trim end is compared with the duration.
+
+---
+
+## Replacing a video on Google Drive could lose the old one
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** If the new upload failed, the old file and its link were gone.
+
+**Root cause:** The old file was deleted before the new upload.
+
+**Fix:** The old file is deleted only after the new one is up. Not tested against a real Drive account yet.
+
+---
+
+## "Transcribing…" never ended
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** The panel kept spinning with no API key, with auto-transcribe off, or after a failure.
+
+**Root cause:** The state was only cleared on success.
+
+**Fix:** The end of processing always clears it, and the panel shows the reason with Try Again. Recordings without any sound are not sent for transcription.
+
+---
+
+## Deleting could remove videos that were not visible
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** Selected videos stayed selected after changing folder or filter, and files were deleted for good.
+
+**Root cause:** The selection was never cleared, and `removeItem` was used.
+
+**Fix:** The selection is cleared when the list changes, and files go to the Trash. A record stays if its file could not be moved.
+
+---
+
+## Smaller fixes
+**Date:** 2026-12-25
+**PR:** https://github.com/iamsachin/cloom/pull/72
+
+**Symptom:** "Edit Tag…" opened an empty sheet. Return could discard a recording. Hiding the teleprompter deleted its script. Confirming a rewind started recording at once.
+
+**Root cause:** See the ten small items in `design/ux-proposals.html`.
+
+**Fix:** The sheet gets the tag, Cancel is the default button, the script is kept and offered next time (this reverses the 2026-03-30 entry below), and a rewind returns to paused.
+
+---
+
 ## Teleprompter script persists across recordings
 **Date:** 2026-03-30
 

@@ -17,7 +17,7 @@ struct CutRegionOverlay: View {
                 let w = (endFrac - startFrac) * timelineWidth
 
                 Rectangle()
-                    .fill(Color.red.opacity(0.3))
+                    .fill(Color.timelineCut.opacity(0.3))
                     .overlay {
                         // Hatched pattern
                         Canvas { context, size in
@@ -27,7 +27,7 @@ struct CutRegionOverlay: View {
                                 var path = Path()
                                 path.move(to: CGPoint(x: x, y: size.height))
                                 path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                                context.stroke(path, with: .color(.red.opacity(0.3)), lineWidth: 1)
+                                context.stroke(path, with: .color(.timelineCut.opacity(0.3)), lineWidth: 1)
                                 x += spacing
                             }
                         }
@@ -42,6 +42,8 @@ struct CutRegionOverlay: View {
                                     .foregroundStyle(.white, .red)
                             }
                             .buttonStyle(.plain)
+                            .help("Restore this part")
+                            .accessibilityLabel("Restore this part")
                             .padding(2)
                             .transition(.opacity)
                         }
@@ -54,7 +56,7 @@ struct CutRegionOverlay: View {
                         }
                     }
                     .contextMenu {
-                        Button("Remove Cut") {
+                        Button("Restore This Part") {
                             editorState.removeCut(id: cut.id)
                         }
                     }

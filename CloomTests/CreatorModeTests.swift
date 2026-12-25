@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import Cloom
 
-@Suite("Creator Mode")
+@Suite("Creator Mode", .serialized)
 struct CreatorModeTests {
 
     // MARK: - UserDefaults Key

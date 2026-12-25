@@ -11,8 +11,8 @@ private let logger = Logger(subsystem: "com.cloom.app", category: "RecordingCoor
 final class RecordingCoordinator: ObservableObject {
     @Published var state: RecordingState = .idle
     @Published var selectedMode: CaptureMode = .default
-    @Published var micEnabled: Bool = false
-    @Published var cameraEnabled: Bool = false
+    @Published var micEnabled: Bool = UserDefaults.standard.bool(forKey: UserDefaultsKeys.micEnabled)
+    @Published var cameraEnabled: Bool = UserDefaults.standard.bool(forKey: UserDefaultsKeys.cameraEnabled)
     @Published var systemAudioEnabled: Bool = UserDefaults.standard.object(forKey: UserDefaultsKeys.systemAudioEnabled) == nil
         ? true
         : UserDefaults.standard.bool(forKey: UserDefaultsKeys.systemAudioEnabled)
@@ -23,6 +23,9 @@ final class RecordingCoordinator: ObservableObject {
     @Published var zoomEnabled: Bool = false
     @Published var keystrokeEnabled: Bool = false
     @Published var teleprompterEnabled: Bool = false
+    /// True while capture is being paused or resumed; Stop and Pause must wait for it.
+    @Published var isCaptureBusy = false
+    let micLevel = MicLevelMonitor()
 
     let modelContainer: ModelContainer
     let captureService = ScreenCaptureService()
@@ -62,6 +65,8 @@ final class RecordingCoordinator: ObservableObject {
     // Pause/resume segment tracking
     var segments: [RecordingSegment] = []
     var segmentIndex: Int = 0
+    var segmentSession = UUID().uuidString
+    var finishTask: Task<Void, Never>?
     var currentSettings: RecordingSettings?
     var currentFilter: SCContentFilter?
     var pausedDuration: TimeInterval = 0
@@ -74,14 +79,19 @@ final class RecordingCoordinator: ObservableObject {
     var punchInMarkers: [PunchInMarker] = []
     let rewindPicker = RewindPickerPanel()
 
+    /// Lets the app delegate check for a running recording before quitting.
+    static private(set) weak var current: RecordingCoordinator?
+
     init(modelContainer: ModelContainer) {
         self.modelContainer = modelContainer
         captureService.delegate = self
+        Self.current = self
     }
 
     func resetSegmentState() {
         segments = []
         segmentIndex = 0
+        segmentSession = UUID().uuidString
         pausedDuration = 0
         recordingStartedAt = nil
         currentSettings = nil
@@ -129,6 +139,8 @@ final class RecordingCoordinator: ObservableObject {
     }
 
     func startRegionSelection() {
+        guard state.isIdle else { return }
+        state = .selectingContent
         regionSelector.show(
             onSelection: { [weak self] displayID, rect in
                 Task { @MainActor [weak self] in
@@ -145,6 +157,7 @@ final class RecordingCoordinator: ObservableObject {
 
     func confirmRecording() {
         guard state.isReady else { return }
+        micLevel.stop()
         recordingToolbar.dismiss()
         let countdown = UserDefaults.standard.integer(forKey: UserDefaultsKeys.countdownDuration)
         let duration = countdown > 0 ? countdown : (UserDefaults.standard.object(forKey: UserDefaultsKeys.countdownDuration) == nil ? 3 : 0)
@@ -157,8 +170,18 @@ final class RecordingCoordinator: ObservableObject {
         }
     }
 
+    /// Back to the ready bar, so nothing chosen there is lost.
+    func cancelCountdown() {
+        guard case .countdown = state else { return }
+        countdownTimer?.invalidate()
+        countdownTimer = nil
+        countdownOverlay.dismiss()
+        enterReadyState()
+    }
+
     func cancelReadyState() {
         guard state.isReady else { return }
+        micLevel.stop()
         recordingToolbar.dismiss()
         if cameraEnabled {
             stopWebcam()
@@ -171,85 +194,8 @@ final class RecordingCoordinator: ObservableObject {
         state = .idle
     }
 
-    func stopRecording() {
-        guard state.isActiveOrPaused else { return }
-
-        let wasPaused = state.isPaused
-        state = .stopping
-        recordingToolbar.dismiss()
-        regionHighlight.dismiss()
-        cleanupAnnotations()
-
-        recordingMetrics?.stop()
-        recordingMetrics = nil
-
-        let tracker = PostRecordingTracker.shared
-        let recordingTitle = currentOutputURL?.deletingPathExtension().lastPathComponent ?? "Recording"
-        tracker.start(title: recordingTitle)
-
-        Task {
-            stopWebcam()
-
-            if !wasPaused {
-                do {
-                    try await captureService.stopCapture()
-                } catch {
-                    logger.error("Failed to stop capture: \(error)")
-                }
-            }
-
-            guard let finalURL = currentOutputURL else {
-                tracker.finish()
-                state = .idle
-                return
-            }
-
-            if segments.count <= 1 {
-                if let segmentURL = segments.first?.url {
-                    tracker.updateStep(.mixingAudio)
-                    do {
-                        try await stitcher.mixdownAudio(inputURL: segmentURL, to: finalURL)
-                    } catch {
-                        logger.error("Failed to mixdown audio: \(error), falling back to move")
-                        try? FileManager.default.moveItem(at: segmentURL, to: finalURL)
-                    }
-                }
-                tracker.updateStep(.extractingMetadata)
-                await handleRecordingFinished(outputURL: finalURL)
-            } else {
-                tracker.updateStep(.stitchingSegments)
-                let progressWindow = ExportProgressWindow()
-                self.exportProgressWindow = progressWindow
-                progressWindow.show(message: "Stitching segments...")
-
-                do {
-                    try await stitcher.stitch(
-                        segments: segments.map(\.url),
-                        effectiveDurations: segments.map(\.effectiveDuration),
-                        to: finalURL
-                    ) { progress in
-                        Task { @MainActor in
-                            progressWindow.updateProgress(progress)
-                        }
-                    }
-                    progressWindow.dismiss()
-                    tracker.updateStep(.extractingMetadata)
-                    await handleRecordingFinished(outputURL: finalURL)
-                } catch {
-                    progressWindow.dismiss()
-                    tracker.finish()
-                    logger.error("Failed to stitch segments: \(error)")
-                    state = .idle
-                }
-                self.exportProgressWindow = nil
-            }
-
-            resetSegmentState()
-        }
-    }
-
     func discardRecording() {
-        guard state.isActiveOrPaused else { return }
+        guard state.isActiveOrPaused, !isCaptureBusy else { return }
         guard DiscardConfirmation.show() else { return }
         performDiscard()
     }

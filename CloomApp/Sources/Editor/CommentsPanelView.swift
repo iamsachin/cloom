@@ -14,7 +14,6 @@ struct CommentsPanelView: View {
             Divider()
             commentList
         }
-        .frame(width: 260)
         .background(Color(.controlBackgroundColor))
     }
 
@@ -104,14 +103,14 @@ struct CommentsPanelView: View {
                 } else {
                     Text("General")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
 
                 Spacer()
 
                 Text(relativeDate(comment.createdAt))
-                    .font(.system(size: 9))
-                    .foregroundStyle(.quaternary)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
 
             Text(comment.text)

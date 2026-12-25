@@ -6,6 +6,7 @@ enum UserDefaultsKeys {
     static let appearanceMode = "appearanceMode"
     static let libraryViewStyle = "libraryViewStyle"
     static let notificationsEnabled = "notificationsEnabled"
+    static let openLibraryAfterRecording = "openLibraryAfterRecording"
     static let hasSeenMenuBarHint = "hasSeenMenuBarHint"
 
     // MARK: - AI
@@ -20,6 +21,8 @@ enum UserDefaultsKeys {
     static let recordingMicDeviceID = "recordingMicDeviceID"
     static let recordingCameraDeviceID = "recordingCameraDeviceID"
     static let micSensitivity = "micSensitivity"
+    static let micEnabled = "micEnabled"
+    static let cameraEnabled = "cameraEnabled"
     static let systemAudioEnabled = "systemAudioEnabled"
     static let countdownDuration = "countdownDuration"
     static let defaultSaveLocation = "defaultSaveLocation"

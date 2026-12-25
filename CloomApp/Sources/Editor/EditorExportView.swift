@@ -1,429 +1,203 @@
 import SwiftUI
 import SwiftData
-import AVFoundation
 import UniformTypeIdentifiers
-import os.log
-
-private let logger = Logger(subsystem: "com.cloom.app", category: "EditorExport")
 
 struct EditorExportView: View {
     let editorState: EditorState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
+    @State private var job = ExportJob()
     @State private var selectedQuality: VideoQuality = .medium  // overridden in onAppear
-    @State private var isExporting = false
-    @State private var exportProgress: Double = 0
-    @State private var exportError: String?
-    @State private var includeSubtitles: Bool = false
+    @State private var includeSubtitles = false
     @State private var subtitleLanguage: TranslationLanguage = .original
-    @State private var isUploading = false
-    @State private var uploadShareUrl: String?
-    @State private var editableTitle: String = ""
-    @State private var isDeletingFromDrive = false
+    @State private var editableTitle = ""
+    @State private var confirmsReplace = false
 
     // Reframe state
     @State private var selectedReframePreset: SocialAspectRatio?
     @State private var backgroundFill: BackgroundFillStyle = .defaultBlur
-    @State private var reframeFocusX: Double = 0.5
-    @State private var reframeFocusY: Double = 0.5
+    @State private var reframeFocusX = 0.5
+    @State private var reframeFocusY = 0.5
 
+    private var video: VideoRecord { editorState.videoRecord }
     private var authService: GoogleAuthService { GoogleAuthService.shared }
-    private var uploadManager: DriveUploadManager { DriveUploadManager.shared }
+    private var isOnDrive: Bool { video.driveFileId != nil }
 
-    private var exportFileName: String {
-        var name = editableTitle
-        name += "-\(selectedQuality.rawValue)"
-        if let preset = selectedReframePreset {
-            name += "-\(preset.rawValue.replacingOccurrences(of: ":", with: "x"))"
+    private var isFinished: Bool {
+        switch job.phase {
+        case .saved, .uploaded: true
+        default: false
         }
-        if includeSubtitles {
-            if subtitleLanguage != .original {
-                name += "-sub-\(subtitleLanguage.rawValue.lowercased())"
-            } else {
-                name += "-sub"
-            }
-        }
-        return name + ".mp4"
-    }
-
-    private var reframeConfig: ReframeConfig? {
-        guard let preset = selectedReframePreset else { return nil }
-        return ReframeConfig(
-            aspectRatio: preset,
-            backgroundFill: backgroundFill,
-            focusX: reframeFocusX,
-            focusY: reframeFocusY
-        )
     }
 
     var body: some View {
         VStack(spacing: 16) {
-            headerSection
-            TextField("Title", text: $editableTitle)
-                .textFieldStyle(.roundedBorder)
-                .disabled(isExporting || isUploading)
-            existingUploadSection
-            reframePresetButtons
-            if selectedReframePreset != nil {
-                twoColumnLayout
-            } else {
-                rightColumnControls
+            Text("Share").font(.headline)
+            if !isFinished {
+                Group {
+                    TextField("Title", text: $editableTitle)
+                        .textFieldStyle(.roundedBorder)
+                    DriveLinkSection(video: video)
+                    ReframePresetButtons(selectedPreset: $selectedReframePreset)
+                    if selectedReframePreset != nil {
+                        twoColumnLayout
+                    } else {
+                        exportControls
+                    }
+                }
+                .disabled(job.isRunning)
             }
-            progressSection
-            uploadResultSection
-            errorSection
+            ExportStatusView(job: job)
             actionButtons
         }
         .padding(24)
-        .frame(width: selectedReframePreset != nil ? 600 : 400)
+        .frame(width: selectedReframePreset != nil && !isFinished ? 600 : 440)
         .animation(.easeInOut(duration: 0.2), value: selectedReframePreset)
-        .onAppear {
-            editableTitle = editorState.videoRecord.title
-            if let raw = editorState.videoRecord.recordingQuality,
-               let quality = VideoQuality(rawValue: raw) {
-                selectedQuality = quality
-            }
-            authService.restoreSessionIfNeeded()
-        }
+        .interactiveDismissDisabled(job.isRunning)
+        .onAppear(perform: loadDefaults)
         .onChange(of: editableTitle) { _, newValue in
             let trimmed = newValue.trimmingCharacters(in: .whitespaces)
-            if !trimmed.isEmpty {
-                editorState.videoRecord.title = trimmed
-            }
+            if !trimmed.isEmpty { video.title = trimmed }
+        }
+        .confirmationDialog(
+            "Replace the video on Google Drive?", isPresented: $confirmsReplace, titleVisibility: .visible
+        ) {
+            Button("Replace", role: .destructive) { job.upload(video, options: options, in: modelContext) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The new upload gets a new link. Links you already sent will stop working.")
         }
     }
 
-    // MARK: - Header
-
-    private var headerSection: some View {
-        HStack {
-            Spacer()
-            Text("Share").font(.headline)
-            Spacer()
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
-                    .font(.title3)
-            }
-            .buttonStyle(.plain)
-            .disabled(isExporting || isUploading)
-        }
-    }
-
-    // MARK: - Existing Upload
-
-    @ViewBuilder
-    private var existingUploadSection: some View {
-        let status = UploadStatus(editorState.videoRecord.uploadStatus)
-        if let shareUrl = editorState.videoRecord.shareUrl, status == .uploaded {
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    Text("On Google Drive").font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Copy Link") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(shareUrl, forType: .string)
-                    }
-                    .controlSize(.small)
-                    Button("Open") {
-                        if let url = URL(string: shareUrl) {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                    .controlSize(.small)
-                    Button(role: .destructive) { deleteFromDrive() } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                    .controlSize(.small)
-                    .disabled(isDeletingFromDrive)
-                }
-            }
-            Divider()
-        }
-    }
-
-    // MARK: - Reframe
-
-    private var reframePresetButtons: some View {
-        ReframePresetButtons(
-            selectedPreset: $selectedReframePreset
-        )
-        .disabled(isExporting || isUploading)
-    }
+    // MARK: - Options
 
     private var twoColumnLayout: some View {
         HStack(alignment: .top, spacing: 16) {
-            // Left: preview + background fill
             ReframePreviewColumn(
-                videoFilePath: editorState.videoRecord.filePath,
+                videoFilePath: video.filePath,
                 selectedPreset: selectedReframePreset,
                 backgroundFill: $backgroundFill,
                 focusX: $reframeFocusX,
                 focusY: $reframeFocusY
             )
-            .disabled(isExporting || isUploading)
-
             Divider()
-
-            // Right: quality, subtitles, edits
-            VStack(spacing: 16) {
-                rightColumnControls
-            }
-            .frame(width: 200)
+            VStack(spacing: 16) { exportControls }
+                .frame(width: 200)
         }
     }
 
-    private var rightColumnControls: some View {
-        Group {
-            qualitySection
-            subtitlesToggle
-            editsIndicator
-        }
-    }
-
-    // MARK: - Quality & Adjustments
-
-    private var qualitySection: some View {
+    @ViewBuilder
+    private var exportControls: some View {
         Picker("Quality", selection: $selectedQuality) {
             ForEach(VideoQuality.allCases) { quality in
                 Text(quality.label).tag(quality)
             }
         }
         .pickerStyle(.segmented)
-        .disabled(isExporting)
-    }
 
-    @ViewBuilder
-    private var subtitlesToggle: some View {
-        if editorState.videoRecord.hasTranscript {
+        if !editorState.transcriptWords.isEmpty {
             Toggle("Include Subtitles", isOn: $includeSubtitles)
-                .disabled(isExporting)
             if includeSubtitles {
                 Picker("Subtitle Language", selection: $subtitleLanguage) {
-                    ForEach(TranslationLanguage.allCases) { lang in
-                        Text(lang.rawValue).tag(lang)
+                    ForEach(TranslationLanguage.allCases) { language in
+                        Text(language.rawValue).tag(language)
                     }
                 }
-                .disabled(isExporting)
             }
         }
-    }
 
-    @ViewBuilder
-    private var editsIndicator: some View {
         if editorState.edl.hasEdits {
             HStack {
-                Image(systemName: "scissors").foregroundStyle(.secondary)
-                Text("Edits will be applied to export")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    // MARK: - Progress & Results
-
-    @ViewBuilder
-    private var progressSection: some View {
-        if isExporting {
-            VStack(spacing: 8) {
-                ProgressView(value: exportProgress)
-                Text("Exporting \(Int(exportProgress * 100))%")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        if isUploading {
-            let progress = uploadManager.uploadProgress(editorState.videoRecord.id)
-            VStack(spacing: 8) {
-                ProgressView(value: progress)
-                Text("Uploading \(Int(progress * 100))%")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var uploadResultSection: some View {
-        if let uploadShareUrl {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                Text("Uploaded!").font(.caption).foregroundStyle(.green)
+                Label(editsSummary, systemImage: "scissors")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Spacer()
-                Button("Copy Link") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(uploadShareUrl, forType: .string)
+                Button("Share Original…") {
+                    ExportJob.showSharePicker(for: URL(fileURLWithPath: video.filePath))
                 }
                 .controlSize(.small)
-                Button("Open") {
-                    if let url = URL(string: uploadShareUrl) {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-                .controlSize(.small)
+                .help("Send the recording without your edits, including anything you blurred or cut")
             }
         }
     }
 
-    @ViewBuilder
-    private var errorSection: some View {
-        if let exportError {
-            Text(exportError).foregroundStyle(.red).font(.caption)
-        }
-    }
-
-    // MARK: - Action Buttons
-
-    private var actionButtons: some View {
-        HStack {
-            Button {
-                shareViaSystemSheet()
-            } label: {
-                Label("Share...", systemImage: "square.and.arrow.up")
-            }
-            .disabled(isExporting || isUploading)
-            .help("Share via AirDrop, Messages, Mail, and more")
-
-            Spacer()
-            Button {
-                startUploadToDrive()
-            } label: {
-                Label("Upload to Drive", systemImage: "icloud.and.arrow.up")
-            }
-            .disabled(!authService.isSignedIn || isExporting || isUploading)
-            .help(
-                !authService.isSignedIn
-                    ? "Sign in to Google in Settings > Cloud"
-                    : "Export with settings and upload to Drive"
-            )
-            Button("Export") { startExport() }
-                .disabled(isExporting || isUploading)
-                .buttonStyle(.glassProminent)
-        }
+    private var editsSummary: String {
+        let clips = editorState.edl.stitchVideoIDs.count
+        return clips == 0 ? "With your edits" : "With your edits and \(clips) stitched clip\(clips == 1 ? "" : "s")"
     }
 
     // MARK: - Actions
 
-    private func deleteFromDrive() {
-        isDeletingFromDrive = true
-        Task {
-            if let fileId = editorState.videoRecord.driveFileId,
-               let token = await GoogleAuthService.shared.refreshTokenIfNeeded() {
-                try? await DriveUploadService().deleteFile(fileId: fileId, accessToken: token)
+    @ViewBuilder
+    private var actionButtons: some View {
+        if isFinished {
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }
+                    .buttonStyle(.glassProminent)
+                    .keyboardShortcut(.defaultAction)
             }
-            editorState.videoRecord.driveFileId = nil
-            editorState.videoRecord.shareUrl = nil
-            editorState.videoRecord.uploadStatus = nil
-            editorState.videoRecord.uploadedAt = nil
-            try? modelContext.save()
-            isDeletingFromDrive = false
-            uploadShareUrl = nil
+        } else {
+            HStack {
+                Button("Close", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button("Share…", systemImage: "square.and.arrow.up") {
+                    job.share(video, options: options, in: modelContext)
+                }
+                .help("Share by AirDrop, Messages, Mail and more")
+                Button(isOnDrive ? "Replace on Drive…" : "Upload to Drive", systemImage: "icloud.and.arrow.up") {
+                    if isOnDrive { confirmsReplace = true } else { job.upload(video, options: options, in: modelContext) }
+                }
+                .disabled(!authService.isSignedIn)
+                .help(authService.isSignedIn
+                    ? "Upload and copy a link that anyone can open"
+                    : "Connect your Google account in Settings > Accounts")
+                Button("Export…") { startExport() }
+                    .buttonStyle(.glassProminent)
+            }
+            .disabled(job.isRunning)
         }
     }
 
-    private func shareViaSystemSheet() {
-        let fileURL = URL(fileURLWithPath: editorState.videoRecord.filePath)
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            exportError = "Video file not found on disk"
-            return
+    private func loadDefaults() {
+        editableTitle = video.title
+        if let quality = VideoQuality(rawValue: video.recordingQuality ?? "") {
+            selectedQuality = quality
         }
-
-        let picker = NSSharingServicePicker(items: [fileURL])
-        // Present from the key window's content view
-        guard let window = NSApp.keyWindow,
-              let contentView = window.contentView else { return }
-        let rect = CGRect(x: contentView.bounds.midX - 1, y: contentView.bounds.midY, width: 2, height: 2)
-        picker.show(relativeTo: rect, of: contentView, preferredEdge: .minY)
+        authService.restoreSessionIfNeeded()
     }
 
     private func startExport() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.mpeg4Movie]
         panel.nameFieldStringValue = exportFileName
-
         guard panel.runModal() == .OK, let destURL = panel.url else { return }
-
-        isExporting = true
-        exportError = nil
-
-        let filePath = editorState.videoRecord.filePath
-        let edlSnapshot = EDLSnapshot(from: editorState.edl)
-        let words = editorState.transcriptWords
-        let duration = editorState.durationMs
-
-        Task {
-            do {
-                let recQuality = VideoQuality(rawValue: editorState.videoRecord.recordingQuality ?? "")
-                try await ExportService.exportMP4(
-                    filePath: filePath,
-                    edlSnapshot: edlSnapshot,
-                    transcriptWords: words,
-                    durationMs: duration,
-                    quality: selectedQuality,
-                    recordingQuality: recQuality,
-                    includeSubtitles: includeSubtitles,
-                    subtitleLanguage: subtitleLanguage,
-                    reframeConfig: reframeConfig,
-                    destURL: destURL
-                ) { p in exportProgress = p }
-                exportProgress = 1.0
-                try? await Task.sleep(for: .milliseconds(500))
-                dismiss()
-            } catch {
-                exportError = error.localizedDescription
-                isExporting = false
-            }
-        }
+        job.export({ try ExportClip.clips(for: video, in: modelContext) }, options: options, to: destURL)
     }
 
-    private func startUploadToDrive() {
-        isUploading = true
-        exportError = nil
-        uploadShareUrl = nil
-
-        let filePath = editorState.videoRecord.filePath
-        let edlSnapshot = EDLSnapshot(from: editorState.edl)
-        let words = editorState.transcriptWords
-        let duration = editorState.durationMs
-
-        Task {
-            do {
-                let tempDir = FileManager.default.temporaryDirectory
-                let tempURL = tempDir.appendingPathComponent(exportFileName)
-                try? FileManager.default.removeItem(at: tempURL)
-
-                let recQuality = VideoQuality(rawValue: editorState.videoRecord.recordingQuality ?? "")
-                try await ExportService.exportMP4(
-                    filePath: filePath,
-                    edlSnapshot: edlSnapshot,
-                    transcriptWords: words,
-                    durationMs: duration,
-                    quality: selectedQuality,
-                    recordingQuality: recQuality,
-                    includeSubtitles: includeSubtitles,
-                    subtitleLanguage: subtitleLanguage,
-                    reframeConfig: reframeConfig,
-                    destURL: tempURL
-                ) { p in exportProgress = p }
-
-                await uploadManager.uploadExportedFile(
-                    filePath: tempURL.path,
-                    videoRecord: editorState.videoRecord,
-                    modelContext: modelContext
-                )
-
-                if let shareUrl = editorState.videoRecord.shareUrl {
-                    uploadShareUrl = shareUrl
-                } else {
-                    exportError = "Upload failed — check Settings > Cloud"
-                }
-                isUploading = false
-            } catch {
-                exportError = error.localizedDescription
-                isUploading = false
+    private var options: ExportOptions {
+        ExportOptions(
+            quality: selectedQuality,
+            recordingQuality: VideoQuality(rawValue: video.recordingQuality ?? ""),
+            includeSubtitles: includeSubtitles,
+            subtitleLanguage: subtitleLanguage,
+            reframe: selectedReframePreset.map {
+                ReframeConfig(aspectRatio: $0, backgroundFill: backgroundFill, focusX: reframeFocusX, focusY: reframeFocusY)
             }
+        )
+    }
+
+    private var exportFileName: String {
+        var parts = [ExportJob.safeName(editableTitle), selectedQuality.rawValue]
+        if let preset = selectedReframePreset {
+            parts.append(preset.rawValue.replacingOccurrences(of: ":", with: "x"))
         }
+        if includeSubtitles {
+            parts.append("sub")
+            if subtitleLanguage != .original { parts.append(subtitleLanguage.rawValue.lowercased()) }
+        }
+        return parts.joined(separator: "-") + ".mp4"
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import Foundation
 import os.log
 
@@ -22,9 +23,12 @@ extension RecordingCoordinator {
     }
 
     func toggleMic() {
-        micEnabled.toggle()
-        guard state.isActiveOrPaused else { return }
         Task {
+            if !micEnabled { guard await Self.requestAccess(.audio) else { return } }
+            micEnabled.toggle()
+            UserDefaults.standard.set(micEnabled, forKey: UserDefaultsKeys.micEnabled)
+            updateMicLevelMonitor()
+            guard state.isActiveOrPaused else { return }
             do {
                 try await captureService.updateConfiguration(micEnabled: micEnabled)
             } catch {
@@ -33,24 +37,60 @@ extension RecordingCoordinator {
         }
     }
 
-    func toggleCamera() {
-        cameraEnabled.toggle()
-        if cameraEnabled {
-            if state.isActiveOrPaused && compositor == nil {
-                let comp = WebcamCompositor()
-                self.compositor = comp
-                captureService.updateCompositor(comp)
-            }
-            startWebcam()
-            if let comp = compositor, let bubble = webcamBubble {
-                comp.updateBubbleLayout(bubble.currentLayout())
-            }
-        } else {
-            stopWebcam()
-            if state.isActiveOrPaused {
-                captureService.updateCompositor(nil)
-            }
+    /// The level meter runs only while the ready bar is shown; capture uses the mic after that.
+    func updateMicLevelMonitor() {
+        guard state.isReady, micEnabled else {
+            micLevel.stop()
+            return
         }
+        let settings = RecordingSettings.fromDefaults()
+        micLevel.start(deviceID: settings.micDeviceID, sensitivity: settings.micSensitivity)
+    }
+
+    func toggleCamera() {
+        Task {
+            if !cameraEnabled { guard await Self.requestAccess(.video) else { return } }
+            cameraEnabled.toggle()
+            UserDefaults.standard.set(cameraEnabled, forKey: UserDefaultsKeys.cameraEnabled)
+            applyCameraChange()
+        }
+    }
+
+    private func applyCameraChange() {
+        guard cameraEnabled else {
+            stopWebcam()
+            if state.isActiveOrPaused { captureService.updateCompositor(nil) }
+            return
+        }
+        guard state.isReady || state.isActiveOrPaused else { return }
+        if state.isActiveOrPaused && compositor == nil {
+            let comp = WebcamCompositor()
+            self.compositor = comp
+            captureService.updateCompositor(comp)
+        }
+        startWebcam()
+        if let comp = compositor, let bubble = webcamBubble {
+            comp.updateBubbleLayout(bubble.currentLayout())
+        }
+    }
+
+    // MARK: - Device permission
+
+    static func isAuthorized(_ type: AVMediaType) -> Bool {
+        AVCaptureDevice.authorizationStatus(for: type) == .authorized
+    }
+
+    /// Asks the first time; opens System Settings if access was refused before.
+    static func requestAccess(_ type: AVMediaType) async -> Bool {
+        if isAuthorized(type) { return true }
+        if AVCaptureDevice.authorizationStatus(for: type) == .notDetermined {
+            return await AVCaptureDevice.requestAccess(for: type)
+        }
+        let pane = type == .audio ? "Privacy_Microphone" : "Privacy_Camera"
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
+            NSWorkspace.shared.open(url)
+        }
+        return false
     }
 
     func toggleBlur() {
@@ -70,12 +110,10 @@ extension RecordingCoordinator {
     func toggleClickEmphasis() {
         clickEmphasisEnabled.toggle()
         if clickEmphasisEnabled {
-            if let store = annotationStore {
-                if clickEmphasisMonitor == nil {
-                    clickEmphasisMonitor = ClickEmphasisMonitor(store: store)
-                }
-                clickEmphasisMonitor?.start(captureArea: getCaptureAreaScreenRect())
+            if clickEmphasisMonitor == nil {
+                clickEmphasisMonitor = ClickEmphasisMonitor(store: ensureAnnotationStore())
             }
+            clickEmphasisMonitor?.start(captureArea: getCaptureAreaScreenRect())
         } else {
             clickEmphasisMonitor?.stop()
         }
@@ -84,13 +122,12 @@ extension RecordingCoordinator {
     func toggleCursorSpotlight() {
         cursorSpotlightEnabled.toggle()
         if cursorSpotlightEnabled {
-            if let store = annotationStore {
-                if cursorSpotlightMonitor == nil {
-                    cursorSpotlightMonitor = CursorSpotlightMonitor(store: store)
-                }
-                store.setSpotlightEnabled(true)
-                cursorSpotlightMonitor?.start(captureArea: getCaptureAreaScreenRect())
+            let store = ensureAnnotationStore()
+            if cursorSpotlightMonitor == nil {
+                cursorSpotlightMonitor = CursorSpotlightMonitor(store: store)
             }
+            store.setSpotlightEnabled(true)
+            cursorSpotlightMonitor?.start(captureArea: getCaptureAreaScreenRect())
         } else {
             annotationStore?.setSpotlightEnabled(false)
             cursorSpotlightMonitor?.stop()
@@ -100,12 +137,10 @@ extension RecordingCoordinator {
     func toggleZoom() {
         zoomEnabled.toggle()
         if zoomEnabled {
-            if let store = annotationStore {
-                if zoomClickMonitor == nil {
-                    zoomClickMonitor = ZoomClickMonitor(store: store)
-                }
-                zoomClickMonitor?.start(captureArea: getCaptureAreaScreenRect())
+            if zoomClickMonitor == nil {
+                zoomClickMonitor = ZoomClickMonitor(store: ensureAnnotationStore())
             }
+            zoomClickMonitor?.start(captureArea: getCaptureAreaScreenRect())
         } else {
             zoomClickMonitor?.stop()
             annotationStore?.setZoomEnabled(false)
@@ -115,15 +150,7 @@ extension RecordingCoordinator {
     func toggleKeystroke() {
         keystrokeEnabled.toggle()
         if keystrokeEnabled {
-            // Create annotation store eagerly if it doesn't exist yet (e.g. in ready state)
-            let store: AnnotationStore
-            if let existing = annotationStore {
-                store = existing
-            } else {
-                store = AnnotationStore()
-                self.annotationStore = store
-                self.annotationRenderer = AnnotationRenderer(store: store)
-            }
+            let store = ensureAnnotationStore()
 
             if keystrokeMonitor == nil {
                 keystrokeMonitor = KeystrokeMonitor(store: store)

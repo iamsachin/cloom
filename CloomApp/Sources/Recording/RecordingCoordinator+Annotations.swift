@@ -4,8 +4,18 @@ import AppKit
 
 extension RecordingCoordinator {
 
+    /// The ready bar can switch effects on before capture creates anything, so they share one store.
+    @discardableResult
+    func ensureAnnotationStore() -> AnnotationStore {
+        if let annotationStore { return annotationStore }
+        let store = AnnotationStore()
+        annotationStore = store
+        annotationRenderer = AnnotationRenderer(store: store)
+        return store
+    }
+
     func showAnnotationCanvas() {
-        guard let store = annotationStore else { return }
+        let store = ensureAnnotationStore()
         guard let screen = NSScreen.main else { return }
 
         if annotationCanvas == nil {

@@ -16,7 +16,6 @@ struct BlurRegionControlsView: View {
             Spacer()
         }
         .padding(12)
-        .frame(width: 240)
     }
 
     // MARK: - Header

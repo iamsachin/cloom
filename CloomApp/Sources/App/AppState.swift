@@ -52,6 +52,10 @@ final class AppState: ObservableObject {
         logger.info("AppState initialized — core v\(cloomCoreVersion())")
 
         cleanupOrphanedTempFiles()
+        // The unit tests run inside the app; a recovery alert would block them
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            Task { await recordingCoordinator.offerRecovery() }
+        }
         setupGlobalHotkeys()
     }
 
@@ -64,6 +68,8 @@ final class AppState: ObservableObject {
                 self.startRecording()
             } else if self.recordingState.isReady {
                 self.confirmRecording()
+            } else if self.recordingState.isCountingDown {
+                self.cancelCountdown()
             } else if self.recordingState.isActiveOrPaused {
                 self.stopRecording()
             }
@@ -91,8 +97,8 @@ final class AppState: ObservableObject {
 
         let orphaned = contents.filter { url in
             let name = url.lastPathComponent
-            return name.hasPrefix("cloom_segment_") || name.hasPrefix("cloom_audio_")
-                || name.hasPrefix("cloom_audio_chunk_")
+            // Segments are not removed here: they may be an unsaved recording (see offerRecovery)
+            return ["cloom_norm_", "cloom_audio_", "cloom_export_", "cloom_share_"].contains { name.hasPrefix($0) }
         }
 
         guard !orphaned.isEmpty else { return }
@@ -161,6 +167,10 @@ final class AppState: ObservableObject {
 
     func confirmRecording() {
         recordingCoordinator.confirmRecording()
+    }
+
+    func cancelCountdown() {
+        recordingCoordinator.cancelCountdown()
     }
 
     func cancelReadyState() {

@@ -12,11 +12,7 @@ extension LibraryContentView {
     @ViewBuilder
     func videoGridItem(_ video: VideoRecord) -> some View {
         Button {
-            if isSelecting {
-                toggleSelection(video.id)
-            } else {
-                navigationState.openEditor(videoID: video.id)
-            }
+            open(video)
         } label: {
             VideoCardView(video: video, onTagTap: { tagID in
                     sidebarSelection = .tag(tagID)
@@ -35,6 +31,7 @@ extension LibraryContentView {
                 }
         }
         .buttonStyle(.plain)
+        .hoverMenu(alignment: .topLeading, isEnabled: !isSelecting) { videoContextMenu(video) }
         .draggable(video.id)
         .contextMenu { videoContextMenu(video) }
     }
@@ -74,14 +71,12 @@ extension LibraryContentView {
             NSWorkspace.shared.selectFile(video.filePath, inFileViewerRootedAtPath: "")
         }
 
-        Button("Share...") {
-            let fileURL = URL(fileURLWithPath: video.filePath)
-            guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-            let picker = NSSharingServicePicker(items: [fileURL])
-            guard let window = NSApp.keyWindow,
-                  let contentView = window.contentView else { return }
-            let rect = CGRect(x: contentView.bounds.midX - 1, y: contentView.bounds.midY, width: 2, height: 2)
-            picker.show(relativeTo: rect, of: contentView, preferredEdge: .minY)
+        Divider()
+
+        Button("Share…") { job.share(video, options: ExportOptions(recordedAs: video), in: modelContext) }
+            .disabled(job.isRunning)
+        if video.editDecisionList?.hasEdits == true {
+            Button("Share Original…") { ExportJob.showSharePicker(for: URL(fileURLWithPath: video.filePath)) }
         }
 
         Divider()
@@ -149,10 +144,7 @@ extension LibraryContentView {
 
         Divider()
 
-        Button("Delete", role: .destructive) {
-            selectedIDs = [video.id]
-            showDeleteConfirmation = true
-        }
+        Button("Move to Trash…", role: .destructive) { confirmDelete([video.id]) }
     }
 
     @ViewBuilder
@@ -173,24 +165,16 @@ extension LibraryContentView {
                     NSWorkspace.shared.open(url)
                 }
             }
-            Button("Re-upload to Google Drive") {
-                Task {
-                    await uploadManager.reuploadVideo(
-                        videoRecord: video,
-                        modelContext: modelContext
-                    )
-                }
-            }
+            Button("Replace on Google Drive…") { videoToReplaceOnDrive = video }
+                .disabled(job.isRunning)
         } else if authService.isSignedIn {
-            Button("Upload to Google Drive") {
-                Task {
-                    await uploadManager.uploadVideo(
-                        videoRecord: video,
-                        modelContext: modelContext
-                    )
-                }
-            }
+            Button("Upload to Google Drive") { uploadToDrive(video) }
+                .disabled(job.isRunning)
         }
+    }
+
+    func uploadToDrive(_ video: VideoRecord) {
+        job.upload(video, options: ExportOptions(recordedAs: video), in: modelContext)
     }
 
     func flattenedFolders(_ roots: [FolderRecord], depth: Int = 0) -> [(folder: FolderRecord, depth: Int)] {

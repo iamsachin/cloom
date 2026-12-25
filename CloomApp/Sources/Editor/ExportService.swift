@@ -3,259 +3,174 @@ import os.log
 
 private let logger = Logger(subsystem: "com.cloom.app", category: "ExportService")
 
+struct ExportOptions: Sendable {
+    var quality: VideoQuality
+    /// What the video was recorded at; the same quality needs no re-encoding.
+    var recordingQuality: VideoQuality?
+    var includeSubtitles = false
+    var subtitleLanguage: TranslationLanguage = .original
+    var reframe: ReframeConfig?
+}
+
 enum ExportService {
+    enum ExportError: LocalizedError {
+        case nothingToExport
+        case sessionUnavailable
+        case wouldReplaceSource
 
-    static func exportMP4(
-        filePath: String,
-        edlSnapshot: EDLSnapshot,
-        transcriptWords: [TranscriptWordSnapshot],
-        durationMs: Int64,
-        quality: VideoQuality,
-        recordingQuality: VideoQuality?,
-        includeSubtitles: Bool,
-        subtitleLanguage: TranslationLanguage = .original,
-        reframeConfig: ReframeConfig? = nil,
-        destURL: URL,
-        progress: @escaping @MainActor (Double) -> Void
-    ) async throws {
-        let sourceURL = URL(fileURLWithPath: filePath)
-        let snapshot = edlSnapshot
-
-        var subtitlePhrases: [SubtitlePhrase] = []
-        if includeSubtitles {
-            let subtitleService = SubtitleExportService()
-            subtitlePhrases = await subtitleService.buildPhrases(
-                from: transcriptWords,
-                edl: snapshot,
-                totalDurationMs: durationMs
-            )
-
-            if subtitleLanguage != .original {
-                subtitlePhrases = translatePhrases(subtitlePhrases, to: subtitleLanguage)
+        var errorDescription: String? {
+            switch self {
+            case .nothingToExport: "There is nothing to export."
+            case .sessionUnavailable: "This video can't be exported at that quality."
+            case .wouldReplaceSource: "That is the original recording. Choose another name or folder."
             }
         }
-
-        let unmodified = isExportUnmodified(
-            snapshot: snapshot, durationMs: durationMs
-        )
-        let qualityMatchesRecording = quality == (recordingQuality ?? quality)
-        let hasReframe = reframeConfig != nil
-        let hasBlurRegions = !snapshot.blurRegions.isEmpty
-
-        // Unmodified + quality matches recording + no subtitles + no reframe → passthrough copy
-        if unmodified && qualityMatchesRecording && subtitlePhrases.isEmpty && !hasReframe {
-            try FileManager.default.copyItem(at: sourceURL, to: destURL)
-            logger.info("Passthrough copy → \(destURL.lastPathComponent)")
-            return
-        }
-
-        // Unmodified + quality matches recording + subtitles + no reframe → inject directly
-        if unmodified && qualityMatchesRecording && !subtitlePhrases.isEmpty && !hasReframe {
-            try await ExportWriter.injectSubtitles(
-                sourceURL: sourceURL,
-                outputURL: destURL,
-                phrases: subtitlePhrases,
-                durationMs: durationMs
-            ) { p in Task { @MainActor in progress(p) } }
-            return
-        }
-
-        // Unmodified + no reframe + different quality → re-encode from source asset
-        if unmodified && !hasReframe {
-            let asset = AVURLAsset(url: sourceURL)
-            if subtitlePhrases.isEmpty {
-                guard let session = AVAssetExportSession(
-                    asset: asset,
-                    presetName: presetForQuality(quality)
-                ) else {
-                    throw NSError(
-                        domain: "ExportService", code: -1,
-                        userInfo: [NSLocalizedDescriptionKey: "Could not create export session"]
-                    )
-                }
-                try await session.export(to: destURL, as: .mp4)
-                logger.info("Re-encoded at \(quality.rawValue) quality → \(destURL.lastPathComponent)")
-                return
-            }
-
-            // Re-encode to temp, then inject subtitles
-            let tempURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString + ".mp4")
-            defer { try? FileManager.default.removeItem(at: tempURL) }
-
-            guard let session = AVAssetExportSession(
-                asset: asset,
-                presetName: presetForQuality(quality)
-            ) else {
-                throw NSError(
-                    domain: "ExportService", code: -1,
-                    userInfo: [NSLocalizedDescriptionKey: "Could not create export session"]
-                )
-            }
-            try await session.export(to: tempURL, as: .mp4)
-
-            try await ExportWriter.injectSubtitles(
-                sourceURL: tempURL,
-                outputURL: destURL,
-                phrases: subtitlePhrases,
-                durationMs: durationMs
-            ) { p in Task { @MainActor in progress(p) } }
-            return
-        }
-
-        // Reframe from source (unmodified video, just reframing)
-        if unmodified && hasReframe {
-            let asset = AVURLAsset(url: sourceURL)
-            try await exportWithReframe(
-                asset: asset,
-                audioMix: nil,
-                reframeConfig: reframeConfig!,
-                quality: quality,
-                subtitlePhrases: subtitlePhrases,
-                durationMs: durationMs,
-                destURL: destURL,
-                progress: progress
-            )
-            return
-        }
-
-        // Edited: build composition
-        let builder = EditorCompositionBuilder()
-        let result = try await builder.build(
-            edl: snapshot,
-            sourceURL: sourceURL,
-            stitchURLs: []
-        )
-
-        // Edited + reframe
-        if hasReframe {
-            try await exportWithReframe(
-                asset: result.composition,
-                audioMix: result.audioMix,
-                reframeConfig: reframeConfig!,
-                quality: quality,
-                subtitlePhrases: subtitlePhrases,
-                durationMs: Int64(result.composition.duration.seconds * 1000),
-                destURL: destURL,
-                progress: progress
-            )
-            return
-        }
-
-        // Edited + no subtitles → AVAssetExportSession
-        if subtitlePhrases.isEmpty {
-            let preset = hasBlurRegions ? AVAssetExportPresetHighestQuality : presetForQuality(quality)
-            guard let session = AVAssetExportSession(
-                asset: result.composition,
-                presetName: preset
-            ) else {
-                throw NSError(
-                    domain: "ExportService", code: -1,
-                    userInfo: [NSLocalizedDescriptionKey: "Could not create export session"]
-                )
-            }
-            if let audioMix = result.audioMix {
-                session.audioMix = audioMix
-            }
-            let sourceSize = await resolveVideoSize(for: result.composition)
-            try await applyBlurIfNeeded(
-                to: session, asset: result.composition,
-                blurRegions: snapshot.blurRegions, sourceSize: sourceSize
-            )
-            if hasBlurRegions {
-                try await exportWithProgress(session: session, destURL: destURL, progress: progress)
-            } else {
-                try await session.export(to: destURL, as: .mp4)
-            }
-            return
-        }
-
-        // Edited + subtitles → export to temp, then inject subtitles
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".mp4")
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-
-        let preset = hasBlurRegions ? AVAssetExportPresetHighestQuality : presetForQuality(quality)
-        guard let session = AVAssetExportSession(
-            asset: result.composition,
-            presetName: preset
-        ) else {
-            throw NSError(
-                domain: "ExportService", code: -1,
-                userInfo: [NSLocalizedDescriptionKey: "Could not create export session"]
-            )
-        }
-        if let audioMix = result.audioMix {
-            session.audioMix = audioMix
-        }
-        let sourceSize = await resolveVideoSize(for: result.composition)
-        try await applyBlurIfNeeded(
-            to: session, asset: result.composition,
-            blurRegions: snapshot.blurRegions, sourceSize: sourceSize
-        )
-        if hasBlurRegions {
-            try await exportWithProgress(session: session, destURL: tempURL, progress: progress)
-        } else {
-            try await session.export(to: tempURL, as: .mp4)
-        }
-
-        let compositionDurationMs = Int64(result.composition.duration.seconds * 1000)
-        try await ExportWriter.injectSubtitles(
-            sourceURL: tempURL,
-            outputURL: destURL,
-            phrases: subtitlePhrases,
-            durationMs: compositionDurationMs
-        ) { p in Task { @MainActor in progress(p) } }
     }
 
-    // MARK: - Reframe Export
-
-    private static func exportWithReframe(
-        asset: AVAsset,
-        audioMix: AVMutableAudioMix?,
-        reframeConfig: ReframeConfig,
-        quality: VideoQuality,
-        subtitlePhrases: [SubtitlePhrase],
-        durationMs: Int64,
+    /// Exports the first clip with the others joined to it. `destURL` is only touched once the export has succeeded.
+    static func exportMP4(
+        clips: [ExportClip],
+        options: ExportOptions,
         destURL: URL,
         progress: @escaping @MainActor (Double) -> Void
     ) async throws {
-        let videoComposition = try await ReframeCompositor.buildVideoComposition(
-            for: asset,
-            config: reframeConfig
-        )
+        guard let first = clips.first else { throw ExportError.nothingToExport }
+        let destination = destURL.standardizedFileURL.resolvingSymlinksInPath()
+        guard !clips.contains(where: { $0.url.standardizedFileURL.resolvingSymlinksInPath() == destination }) else {
+            throw ExportError.wouldReplaceSource
+        }
 
-        // Must use HighestQuality preset — named resolution presets ignore videoComposition
-        guard let session = AVAssetExportSession(
-            asset: asset,
-            presetName: AVAssetExportPresetHighestQuality
-        ) else {
-            throw NSError(
-                domain: "ExportService", code: -1,
-                userInfo: [NSLocalizedDescriptionKey: "Could not create export session"]
+        let phrases = options.includeSubtitles ? await subtitles(for: clips, language: options.subtitleLanguage) : []
+        let isUnmodified = clips.count == 1
+            && isExportUnmodified(snapshot: first.edl, durationMs: first.durationMs)
+            && options.quality == (options.recordingQuality ?? options.quality)
+            && options.reframe == nil
+
+        let videoURL = temporaryURL()
+        let subtitledURL = temporaryURL()
+        defer {
+            try? FileManager.default.removeItem(at: videoURL)
+            try? FileManager.default.removeItem(at: subtitledURL)
+        }
+
+        if !isUnmodified {
+            // Adding subtitles afterwards is quick, so it gets the last tenth
+            let share = phrases.isEmpty ? 1.0 : 0.9
+            try await renderVideo(clips: clips, options: options, to: videoURL) { progress($0 * share) }
+        }
+        let rendered = isUnmodified ? first.url : videoURL
+        try Task.checkCancellation()
+
+        if phrases.isEmpty {
+            try place(rendered, at: destURL, moving: !isUnmodified)
+        } else {
+            let share = isUnmodified ? 1.0 : 0.1
+            try await ExportWriter.injectSubtitles(
+                sourceURL: rendered,
+                outputURL: subtitledURL,
+                phrases: phrases,
+                durationMs: clips.reduce(0) { $0 + $1.outputDurationMs }
+            ) { p in Task { @MainActor in progress(1 - share + p * share) } }
+            try Task.checkCancellation()
+            try place(subtitledURL, at: destURL, moving: true)
+        }
+        logger.info("Exported \(clips.count) clip(s) → \(destURL.lastPathComponent)")
+    }
+
+    // MARK: - Rendering
+
+    struct Prepared: @unchecked Sendable {
+        let asset: AVMutableComposition
+        let audioMix: AVMutableAudioMix?
+        let videoComposition: AVVideoComposition?
+    }
+
+    /// Everything needed to play or export the edited video. The Stitch preview uses it too, so both match.
+    static func prepare(clips: [ExportClip], reframe: ReframeConfig? = nil) async throws -> Prepared {
+        guard let first = clips.first else { throw ExportError.nothingToExport }
+        let result = try await EditorCompositionBuilder().build(clips: clips)
+
+        var blur: [BlurRegion] = []
+        var offsetMs: Int64 = 0
+        for clip in clips {
+            blur += clip.blurRegions(offsetMs: offsetMs)
+            offsetMs += clip.outputDurationMs
+        }
+
+        var videoComposition: AVVideoComposition?
+        if clips.count > 1 || !blur.isEmpty || reframe != nil,
+           let track = try await AVURLAsset(url: first.url).loadTracks(withMediaType: .video).first {
+            let (size, frameRate) = try await track.load(.naturalSize, .nominalFrameRate)
+            result.composition.naturalSize = size
+            videoComposition = try await FrameCompositor.buildVideoComposition(
+                for: result.composition, canvas: size, frameRate: frameRate, blurRegions: blur, reframe: reframe
             )
         }
-        session.videoComposition = videoComposition
-        if let audioMix { session.audioMix = audioMix }
+        return Prepared(asset: result.composition, audioMix: result.audioMix, videoComposition: videoComposition)
+    }
 
-        if subtitlePhrases.isEmpty {
-            try await session.export(to: destURL, as: .mp4)
-            logger.info("Reframe export → \(destURL.lastPathComponent)")
-        } else {
-            let tempURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString + ".mp4")
-            defer { try? FileManager.default.removeItem(at: tempURL) }
-
-            try await session.export(to: tempURL, as: .mp4)
-
-            try await ExportWriter.injectSubtitles(
-                sourceURL: tempURL,
-                outputURL: destURL,
-                phrases: subtitlePhrases,
-                durationMs: durationMs
-            ) { p in Task { @MainActor in progress(p) } }
-            logger.info("Reframe + subtitles export → \(destURL.lastPathComponent)")
+    private static func renderVideo(
+        clips: [ExportClip], options: ExportOptions, to url: URL, progress: @escaping @MainActor (Double) -> Void
+    ) async throws {
+        let prepared = try await prepare(clips: clips, reframe: options.reframe)
+        // The named resolution presets ignore videoComposition, which would drop the blur
+        let preset = prepared.videoComposition == nil
+            ? presetForQuality(options.quality) : AVAssetExportPresetHighestQuality
+        guard let session = AVAssetExportSession(asset: prepared.asset, presetName: preset) else {
+            throw ExportError.sessionUnavailable
         }
+        session.videoComposition = prepared.videoComposition
+        session.audioMix = prepared.audioMix
+
+        nonisolated(unsafe) let exporting = session
+        let monitor = Task { @MainActor in
+            for await state in exporting.states(updateInterval: 0.2) {
+                if case .exporting(let current) = state { progress(current.fractionCompleted) }
+            }
+        }
+        defer { monitor.cancel() }
+        try await withTaskCancellationHandler {
+            try await session.export(to: url, as: .mp4)
+        } onCancel: {
+            exporting.cancelExport()
+        }
+    }
+
+    // MARK: - Helpers
+
+    private static func temporaryURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("cloom_export_\(UUID().uuidString).mp4")
+    }
+
+    /// Puts the finished file in place, replacing an older one only now that the new one exists.
+    private static func place(_ source: URL, at destination: URL, moving: Bool) throws {
+        let fileManager = FileManager.default
+        // Next to the destination first, so a full disk can't cost the user the old file
+        let staged = destination.deletingLastPathComponent()
+            .appendingPathComponent(".\(UUID().uuidString)-\(destination.lastPathComponent)")
+        defer { try? fileManager.removeItem(at: staged) }
+        if moving {
+            try fileManager.moveItem(at: source, to: staged)
+        } else {
+            try fileManager.copyItem(at: source, to: staged)
+        }
+        if fileManager.fileExists(atPath: destination.path) {
+            _ = try fileManager.replaceItemAt(destination, withItemAt: staged)
+        } else {
+            try fileManager.moveItem(at: staged, to: destination)
+        }
+    }
+
+    private static func subtitles(for clips: [ExportClip], language: TranslationLanguage) async -> [SubtitlePhrase] {
+        var phrases: [SubtitlePhrase] = []
+        var offsetMs: Int64 = 0
+        for clip in clips {
+            phrases += await SubtitleExportService()
+                .buildPhrases(from: clip.words, edl: clip.edl, totalDurationMs: clip.durationMs)
+                .map { SubtitlePhrase(text: $0.text, startMs: $0.startMs + offsetMs, endMs: $0.endMs + offsetMs) }
+            offsetMs += clip.outputDurationMs
+        }
+        return language == .original ? phrases : translatePhrases(phrases, to: language)
     }
 
     static func presetForQuality(_ quality: VideoQuality) -> String {
@@ -264,55 +179,6 @@ enum ExportService {
         case .medium: AVAssetExportPreset1920x1080
         case .high: AVAssetExportPresetHighestQuality
         }
-    }
-
-    /// Exports with progress polling — needed because `session.export(to:as:)` doesn't report progress.
-    private static func exportWithProgress(
-        session: AVAssetExportSession,
-        destURL: URL,
-        progress: @escaping @MainActor (Double) -> Void
-    ) async throws {
-        session.outputURL = destURL
-        session.outputFileType = .mp4
-
-        // Poll progress on a background task
-        nonisolated(unsafe) let sessionRef = session
-        let pollingTask = Task { @MainActor in
-            while !Task.isCancelled {
-                progress(Double(sessionRef.progress))
-                try? await Task.sleep(for: .milliseconds(200))
-            }
-        }
-        defer { pollingTask.cancel() }
-
-        try await session.export(to: destURL, as: .mp4)
-    }
-
-    /// Attaches a blur region video composition to an export session if blur regions exist.
-    /// Must use HighestQuality preset when applying video compositions.
-    private static func applyBlurIfNeeded(
-        to session: AVAssetExportSession,
-        asset: AVAsset,
-        blurRegions: [BlurRegion],
-        sourceSize: CGSize
-    ) async throws {
-        guard !blurRegions.isEmpty else { return }
-        let videoComposition = try await BlurRegionCompositor.buildVideoComposition(
-            for: asset,
-            regions: blurRegions,
-            sourceSize: sourceSize
-        )
-        session.videoComposition = videoComposition
-    }
-
-    /// Resolves the natural size of the video asset's first video track.
-    private static func resolveVideoSize(for asset: AVAsset) async -> CGSize {
-        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
-              let size = try? await track.load(.naturalSize),
-              size.width > 0 && size.height > 0 else {
-            return CGSize(width: 1920, height: 1080)
-        }
-        return size
     }
 
     static func isExportUnmodified(

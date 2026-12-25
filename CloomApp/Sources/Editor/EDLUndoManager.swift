@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import Observation
 import os.log
 
 private let logger = Logger(subsystem: "com.cloom.app", category: "EDLUndoManager")
@@ -37,17 +38,22 @@ struct EDLState: Equatable {
 }
 
 /// In-memory undo/redo stack for EDL operations.
+@Observable
 @MainActor
 final class EDLUndoManager {
     private var undoStack: [EDLState] = []
     private var redoStack: [EDLState] = []
-    private let maxHistory = 50
+    @ObservationIgnored private var openDrag: String?
+    @ObservationIgnored private let maxHistory = 50
 
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
 
     /// Call before making a mutation to capture the current state.
-    func recordState(_ edl: EditDecisionList) {
+    /// - Parameter drag: names what is being dragged. A drag changes the edit many times but is one undo step.
+    func recordState(_ edl: EditDecisionList, drag: String? = nil) {
+        if let drag, drag == openDrag { return }
+        openDrag = drag
         let state = EDLState(from: edl)
         undoStack.append(state)
         if undoStack.count > maxHistory {
@@ -56,9 +62,14 @@ final class EDLUndoManager {
         redoStack.removeAll()
     }
 
+    func endDrag() {
+        openDrag = nil
+    }
+
     /// Undo the last operation, returning the state to restore.
     func undo(current edl: EditDecisionList) -> Bool {
         guard let previous = undoStack.popLast() else { return false }
+        openDrag = nil
         // Save current state to redo stack
         redoStack.append(EDLState(from: edl))
         previous.apply(to: edl)
@@ -69,6 +80,7 @@ final class EDLUndoManager {
     /// Redo the last undone operation.
     func redo(current edl: EditDecisionList) -> Bool {
         guard let next = redoStack.popLast() else { return false }
+        openDrag = nil
         // Save current state to undo stack
         undoStack.append(EDLState(from: edl))
         next.apply(to: edl)

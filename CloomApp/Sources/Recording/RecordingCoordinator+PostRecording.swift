@@ -9,17 +9,12 @@ private let logger = Logger(subsystem: "com.cloom.app", category: "RecordingCoor
 
 extension RecordingCoordinator {
 
-    func handleRecordingFinished(outputURL: URL) async {
+    /// Adds the file to the library and returns its length in milliseconds.
+    func handleRecordingFinished(outputURL: URL) async throws -> Int64 {
         let tracker = PostRecordingTracker.shared
         let asset = AVURLAsset(url: outputURL)
 
-        let duration: CMTime
-        do {
-            duration = try await asset.load(.duration)
-        } catch {
-            logger.error("Failed to load duration: \(error)")
-            duration = .zero
-        }
+        let duration = try await asset.load(.duration)
 
         var width: Int32 = 0
         var height: Int32 = 0
@@ -72,14 +67,8 @@ extension RecordingCoordinator {
             record.punchInMarkers = punchInMarkers
         }
         context.insert(record)
-        do {
-            try context.save()
-            logger.info("Saved recording: \(record.title) (\(durationMs)ms)")
-            tracker.finish()
-        } catch {
-            logger.error("Failed to save recording: \(error)")
-            tracker.finish()
-        }
+        try context.save()
+        logger.info("Saved recording: \(record.title) (\(durationMs)ms)")
 
         // Launch AI pipeline in background
         let videoID = record.id
@@ -99,6 +88,6 @@ extension RecordingCoordinator {
             body: record.title,
             categoryIdentifier: "RECORDING_COMPLETE"
         )
-        state = .idle
+        return durationMs
     }
 }

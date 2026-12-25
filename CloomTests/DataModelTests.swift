@@ -230,8 +230,19 @@ struct EditDecisionListTests {
         #expect(edl.hasEdits == true)
     }
 
-    @Test func hasEditsWhenTrimEndNonZero() {
-        let edl = EditDecisionList(videoID: "v1", trimEndMs: 10_000)
+    @Test func trimEndIsAnEditOnlyBeforeTheEndOfTheVideo() throws {
+        let container = try ModelContainer(
+            for: VideoRecord.self, EditDecisionList.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = ModelContext(container)
+        let video = VideoRecord(title: "Test", filePath: "/none", durationMs: 10_000)
+        let edl = EditDecisionList(videoID: video.id, trimEndMs: 10_000)
+        context.insert(video)
+        video.editDecisionList = edl
+        #expect(edl.hasEdits == false)
+
+        edl.trimEndMs = 9_000
         #expect(edl.hasEdits == true)
     }
 
@@ -241,10 +252,10 @@ struct EditDecisionListTests {
         #expect(edl.hasEdits == true)
     }
 
-    @Test func hasEditsWhenThumbnailTimeMoved() {
+    @Test func movingTheThumbnailDoesNotChangeTheVideo() {
         let edl = EditDecisionList(videoID: "v1")
         edl.thumbnailTimeMs = 1000
-        #expect(edl.hasEdits == true)
+        #expect(edl.hasEdits == false)
     }
 
     @Test func cutRangeEquality() {

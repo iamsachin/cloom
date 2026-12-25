@@ -12,7 +12,7 @@ A free, local, standalone macOS screen recording app that replicates Loom's UI/U
 - **Build System:** xcodegen generates `Cloom.xcodeproj` from `project.yml`; `build.sh` orchestrates Rust build + UniFFI codegen
 - **macOS Target:** macOS 26+ (Tahoe), Apple Silicon only
 - **Swift:** 6.2, **Xcode:** 26.2
-- **Rust:** Stable edition 2021, UniFFI 0.31
+- **Rust:** Stable edition 2021, UniFFI 0.33
 - **Storage:** Local-only (SwiftData)
 - **AI:** API-based (OpenAI only in v1; transcription via `whisper-1`; LLM via `gpt-4o-mini`; provider abstraction retained for future expansion) — Rust owns API clients
 - **GIF Export:** Removed (Phase 24) — gifski dependency was AGPL-licensed; MP4-only export now

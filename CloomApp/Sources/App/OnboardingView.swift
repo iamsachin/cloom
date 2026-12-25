@@ -45,7 +45,7 @@ struct OnboardingView: View {
                     .font(.largeTitle)
                     .fontWeight(.bold)
 
-                Text("Grant permissions to start recording, and optionally set up AI features.")
+                Text("Screen Recording is all you need to start. Add the rest now, or when you first use it.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -54,7 +54,7 @@ struct OnboardingView: View {
 
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Required")
+                    Text("Needed")
                         .font(.headline)
                         .padding(.bottom, 8)
                         .padding(.horizontal, 4)
@@ -74,7 +74,7 @@ struct OnboardingView: View {
                 VStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 6) {
-                            Text("Optional")
+                            Text("Add now or later")
                                 .font(.headline)
                         }
                         .padding(.bottom, 8)
@@ -110,7 +110,7 @@ struct OnboardingView: View {
                 Button {
                     handleProceed()
                 } label: {
-                    Text("Let's Record!")
+                    Text("Continue")
                         .font(.headline)
                         .frame(maxWidth: 280)
                 }
@@ -122,7 +122,7 @@ struct OnboardingView: View {
                 .animation(.spring(response: 0.35, dampingFraction: 0.7), value: permissionChecker.requiredGranted)
 
                 if !permissionChecker.requiredGranted {
-                    Text("Grant the required permissions to continue")
+                    Text("Grant Screen Recording to continue")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

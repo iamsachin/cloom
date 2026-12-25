@@ -13,7 +13,7 @@ extension RecordingCoordinator {
             return
         }
 
-        // Always show script panel — each recording gets a fresh script choice
+        // Always show the script panel, filled with the last script
         showTeleprompterScriptPanel()
     }
 
@@ -67,6 +67,5 @@ extension RecordingCoordinator {
         teleprompterOverlay?.dismiss()
         teleprompterScriptPanel?.dismiss()
         teleprompterEnabled = false
-        UserDefaults.standard.removeObject(forKey: UserDefaultsKeys.teleprompterScript)
     }
 }

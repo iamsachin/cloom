@@ -13,8 +13,8 @@ enum AudioSourceType {
 actor VideoWriter {
     private let writer: AVAssetWriter
     private let videoInput: AVAssetWriterInput
-    private let systemAudioInput: AVAssetWriterInput
-    private let micAudioInput: AVAssetWriterInput
+    private var systemAudio: AudioTrackWriter
+    private var micAudio: AudioTrackWriter
     private let pixelBufferAdaptor: AVAssetWriterInputPixelBufferAdaptor
 
     /// Exposed for the compositing pipeline to allocate output buffers.
@@ -26,8 +26,6 @@ actor VideoWriter {
     nonisolated(unsafe) weak var metrics: RecordingMetrics?
 
     private var firstVideoPTS: CMTime?
-    private var firstSystemAudioPTS: CMTime?
-    private var firstMicAudioPTS: CMTime?
     private var started = false
     private var frameCount: Int64 = 0
     private var dropCount: Int64 = 0
@@ -39,6 +37,8 @@ actor VideoWriter {
 
     init(outputURL: URL, settings: RecordingSettings, width: Int, height: Int) throws {
         let writer = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
+        // Keeps the file playable up to the last fragment if the app crashes
+        writer.movieFragmentInterval = CMTime(seconds: 5, preferredTimescale: 600)
 
         // Video input — HEVC with configurable bitrate
         let videoSettings: [String: Any] = [
@@ -86,8 +86,8 @@ actor VideoWriter {
 
         self.writer = writer
         self.videoInput = videoInput
-        self.systemAudioInput = systemAudioInput
-        self.micAudioInput = micAudioInput
+        self.systemAudio = AudioTrackWriter(input: systemAudioInput)
+        self.micAudio = AudioTrackWriter(input: micAudioInput)
         self.pixelBufferAdaptor = adaptor
     }
 
@@ -116,6 +116,11 @@ actor VideoWriter {
         guard let offset = firstVideoPTS else { return }
         let normalizedPTS = CMTimeSubtract(pts, offset)
 
+        // Half a second of slack, so real sound that arrives late still fits
+        let silentUntil = normalizedPTS - CMTime(value: 1, timescale: 2)
+        systemAudio.fillSilence(until: silentUntil)
+        micAudio.fillSilence(until: silentUntil)
+
         guard videoInput.isReadyForMoreMediaData else {
             dropCount += 1
             let total = frameCount + dropCount
@@ -138,18 +143,6 @@ actor VideoWriter {
     func appendAudio(_ sampleBuffer: CMSampleBuffer, sourceType: AudioSourceType) {
         guard started, writer.status == .writing else { return }
 
-        let input: AVAssetWriterInput
-        let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
-
-        switch sourceType {
-        case .system:
-            if firstSystemAudioPTS == nil { firstSystemAudioPTS = pts }
-            input = systemAudioInput
-        case .microphone:
-            if firstMicAudioPTS == nil { firstMicAudioPTS = pts }
-            input = micAudioInput
-        }
-
         // Buffer early audio samples until the first video frame arrives
         guard let videoOffset = firstVideoPTS else {
             if earlyAudioBuffer.count < Self.maxEarlyAudioSamples {
@@ -158,14 +151,12 @@ actor VideoWriter {
             return
         }
 
-        let normalizedPTS = CMTimeSubtract(pts, videoOffset)
-        guard normalizedPTS.seconds >= 0 else { return }
+        let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer) - videoOffset
+        guard time >= .zero else { return }
 
-        guard input.isReadyForMoreMediaData else { return }
-
-        // Create timing-adjusted sample buffer
-        if let adjusted = adjustTiming(of: sampleBuffer, offset: videoOffset) {
-            input.append(adjusted)
+        switch sourceType {
+        case .system: systemAudio.append(sampleBuffer, at: time)
+        case .microphone: micAudio.append(sampleBuffer, at: time)
         }
     }
 
@@ -176,8 +167,8 @@ actor VideoWriter {
         }
 
         videoInput.markAsFinished()
-        systemAudioInput.markAsFinished()
-        micAudioInput.markAsFinished()
+        systemAudio.input.markAsFinished()
+        micAudio.input.markAsFinished()
 
         let totalFrames = frameCount
         let totalDropped = dropCount
@@ -187,28 +178,5 @@ actor VideoWriter {
                 continuation.resume()
             }
         }
-    }
-
-    // MARK: - Private
-
-    private func adjustTiming(of sampleBuffer: CMSampleBuffer, offset: CMTime) -> CMSampleBuffer? {
-        var timingInfo = CMSampleTimingInfo()
-        let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
-        let duration = CMSampleBufferGetDuration(sampleBuffer)
-
-        timingInfo.presentationTimeStamp = CMTimeSubtract(pts, offset)
-        timingInfo.duration = duration
-        timingInfo.decodeTimeStamp = .invalid
-
-        var newBuffer: CMSampleBuffer?
-        let timingCount: CMItemCount = 1
-        CMSampleBufferCreateCopyWithNewTiming(
-            allocator: nil,
-            sampleBuffer: sampleBuffer,
-            sampleTimingEntryCount: timingCount,
-            sampleTimingArray: &timingInfo,
-            sampleBufferOut: &newBuffer
-        )
-        return newBuffer
     }
 }

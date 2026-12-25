@@ -1,4 +1,5 @@
 import Foundation
+import ScreenCaptureKit
 import os.log
 
 private let logger = Logger(subsystem: "com.cloom.app", category: "RecordingCoordinator")
@@ -7,6 +8,9 @@ private let logger = Logger(subsystem: "com.cloom.app", category: "RecordingCoor
 
 extension RecordingCoordinator: CaptureServiceDelegate {
     func captureDidStart() {
+        // A resumed recording keeps its start time and toolbar.
+        guard !state.isPaused else { return }
+
         let now = Date()
         state = .recording(startedAt: now)
         recordingStartedAt = now
@@ -18,15 +22,14 @@ extension RecordingCoordinator: CaptureServiceDelegate {
             regionHighlight.show(region: rect)
         }
 
-        showRecordingToolbar(startedAt: now)
+        showRecordingToolbar()
     }
 
     func captureDidFail(error: Error) {
         logger.error("Recording failed: \(error)")
-        recordingToolbar.dismiss()
-        regionHighlight.dismiss()
-        cleanupAnnotations()
-        stopWebcam()
-        state = .idle
+        // Failures to start or resume are handled where capture is started.
+        guard state.isRecording else { return }
+        let stoppedFromMenuBar = (error as? SCStreamError)?.code == .userStopped
+        stopRecording(interruption: stoppedFromMenuBar ? nil : error.localizedDescription)
     }
 }

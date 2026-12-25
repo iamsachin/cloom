@@ -9,9 +9,9 @@ private let logger = Logger(subsystem: "com.cloom.app", category: "RecordingCoor
 extension RecordingCoordinator {
 
     func beginRewind() {
-        guard case .paused(let startedAt, let pausedAt) = state else { return }
+        guard case .paused(let startedAt, let pausedAt) = state, !isCaptureBusy else { return }
 
-        let totalDuration = segments.reduce(0.0) { $0 + ($1.effectiveDuration ?? $1.duration) }
+        let totalDuration = segments.reduce(0.0) { $0 + $1.keptDuration }
         guard totalDuration > 0 else {
             logger.warning("Cannot rewind — no segment duration available")
             return
@@ -36,7 +36,7 @@ extension RecordingCoordinator {
 
         rewindPicker.dismiss()
         state = .paused(startedAt: startedAt, pausedAt: pausedAt)
-        showPausedToolbar(startedAt: startedAt)
+        showRecordingToolbar()
     }
 
     func confirmRewind(rewindSeconds: TimeInterval) {
@@ -44,7 +44,7 @@ extension RecordingCoordinator {
 
         rewindPicker.dismiss()
 
-        let totalDuration = segments.reduce(0.0) { $0 + ($1.effectiveDuration ?? $1.duration) }
+        let totalDuration = segments.reduce(0.0) { $0 + $1.keptDuration }
         let targetTime = max(0, totalDuration - rewindSeconds)
 
         // Record where the punch-in happens
@@ -54,12 +54,13 @@ extension RecordingCoordinator {
         truncateSegments(to: targetTime)
 
         // Update paused duration to account for the discarded time
-        let newTotalDuration = segments.reduce(0.0) { $0 + ($1.effectiveDuration ?? $1.duration) }
+        let newTotalDuration = segments.reduce(0.0) { $0 + $1.keptDuration }
         let discardedTime = totalDuration - newTotalDuration
         pausedDuration += discardedTime
 
+        // Stay paused so the user can get ready before the next take.
         state = .paused(startedAt: startedAt, pausedAt: pausedAt)
-        resumeRecording()
+        showRecordingToolbar()
     }
 
     // MARK: - Segment Truncation
@@ -75,7 +76,7 @@ extension RecordingCoordinator {
         var offsetInSplitSegment: TimeInterval = 0
 
         for (index, segment) in segments.enumerated() {
-            let segmentEnd = cumulativeTime + segment.duration
+            let segmentEnd = cumulativeTime + segment.keptDuration
             if segmentEnd <= targetTime {
                 keepCount = index + 1
                 cumulativeTime = segmentEnd
@@ -103,7 +104,7 @@ extension RecordingCoordinator {
                 // Target is at the start of this segment — remove it entirely
                 try? FileManager.default.removeItem(at: segments[splitIdx].url)
                 segments.remove(at: splitIdx)
-            } else if offsetInSplitSegment < segments[splitIdx].duration {
+            } else if offsetInSplitSegment < segments[splitIdx].keptDuration {
                 segments[splitIdx].effectiveDuration = offsetInSplitSegment
                 let segIdx = segments[splitIdx].index
                 logger.info("Marked segment \(segIdx) effective duration: \(offsetInSplitSegment)s")

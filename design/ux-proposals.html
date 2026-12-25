@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloom UX proposals</title>
+<style>
+:root{color-scheme:light dark;--accent:#007AFF;--label:light-dark(rgba(0,0,0,.85),rgba(255,255,255,.87));--secondary:light-dark(#5c5c61,#a5a5aa);--faint:light-dark(rgba(0,0,0,.26),rgba(255,255,255,.25));--surface:light-dark(#fff,#1e1e1e);--page:light-dark(#f5f5f7,#141415);--line:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.14));--fill:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.1));--red:light-dark(#FF383C,#FF4245);--orange:light-dark(#FF8D28,#FF9230);--yellow:light-dark(#FFCC00,#FFD600);--green:light-dark(#34C759,#30D158);--blue:light-dark(#0088FF,#0091FF);--purple:light-dark(#CB30E0,#DB34F2);--link:light-dark(#0062cc,#6ab0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--label);background:var(--page)}
+svg.i{width:1em;height:1em;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.12em}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+a{color:var(--link)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.page{max-width:1180px;margin:0 auto;padding:44px 24px 150px}
+h1{font-size:34px;line-height:1.12;letter-spacing:-.015em;margin:0 0 12px;max-width:22ch;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.01em;margin:64px 0 4px}
+.lead{font-size:17px;max-width:66ch;margin:0 0 14px}.sub{color:var(--secondary);max-width:70ch;margin:0 0 14px}
+.top{display:flex;gap:6px;position:absolute;right:20px;top:16px}
+.top button,.filters button{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:8px;padding:5px 11px;font:13px inherit;font-family:inherit;cursor:pointer}
+[aria-pressed=true]{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 0}
+.index{columns:2;column-gap:32px;padding:0;margin:20px 0 0;list-style:none;font-size:14px}
+.index li{break-inside:avoid;display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.index b{width:20px;text-align:right;color:var(--secondary);font-weight:500;font-variant-numeric:tabular-nums}
+.index a{color:inherit;text-decoration:none;flex:1}.index a:hover{text-decoration:underline}.index em{font-style:normal;color:var(--secondary)}
+.p{margin:26px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px;scroll-margin-top:16px}
+.p>header{display:flex;gap:14px;align-items:flex-start}
+.p h3{margin:0;font-size:19px;line-height:1.3;letter-spacing:-.005em}
+.p h3 span{color:var(--secondary);font-weight:400;margin-right:4px}
+.laws{font-size:13px;color:var(--secondary);margin-top:2px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.ba>figure{margin:0;min-width:0;display:flex;flex-direction:column}
+figcaption{font-size:13px;font-weight:600;margin-bottom:6px}
+.m{flex:1;border:1px solid var(--line);border-radius:10px;padding:16px;overflow:hidden;font-size:12px;line-height:1.4;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;background:light-dark(#fafafa,#262627);min-height:150px}
+.m.desk{background:linear-gradient(135deg,#34435f,#6b5170 55%,#a0715a);color:#fff;--secondary:rgba(255,255,255,.75)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0;font-size:14px}
+dt{color:var(--secondary)}dd{margin:0;max-width:78ch}
+/* mock parts */
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:4px 10px;background:var(--fill);white-space:nowrap;font-size:12px}
+.b.pri{background:var(--accent);color:#fff;border-radius:99px;padding:4px 13px}.b.red{color:var(--red)}
+.ib{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;font-size:15px}
+.ib.on{background:var(--accent);color:#fff}
+.gl{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;color:#fff;background:rgba(28,28,34,.62);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3);white-space:nowrap;font-size:13px;max-width:100%}
+.gl .ib{width:21px;height:24px;font-size:14px}.gl .ib.on{width:26px}.gl .d{width:1px;height:18px;background:rgba(255,255,255,.25)}.gl .go{background:#ff4245;border-radius:99px;padding:4px 12px;display:inline-flex;gap:5px;align-items:center}
+.led{width:9px;height:9px;border-radius:50%;display:inline-block}
+.note{font-size:12px;color:var(--secondary);text-align:center;margin:0}
+.dlg{width:100%;max-width:300px;border-radius:12px;background:light-dark(#fff,#38383a);color:var(--label);box-shadow:0 6px 24px rgba(0,0,0,.25);padding:14px 16px;display:grid;gap:8px}
+.dlg b{font-size:13px}.dlg .r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.win{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--surface);overflow:hidden}
+.bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.bar .sp{flex:1}.vid{height:110px;display:grid;place-items:center;text-align:center;padding:10px}
+.th{aspect-ratio:16/9;background:linear-gradient(135deg,#27476e,#4d7ea8);position:relative}
+.card{width:200px;border-radius:10px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.2),0 0 0 .5px var(--line);overflow:hidden}
+.card .in{padding:8px 10px 10px;display:grid;gap:4px}
+.dur{position:absolute;right:7px;bottom:7px;font:500 11px ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.65);border-radius:4px;padding:1px 6px}
+.chip{font-size:9px;font-weight:500;padding:2px 5px;border-radius:4px;color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
+.tl{position:relative;width:100%;height:84px;border-radius:5px;background:light-dark(#e6e6e9,#333335);overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0}.tl .wv{left:0;right:0;top:55%;bottom:8%;opacity:.6;background:repeating-linear-gradient(90deg,var(--w,var(--accent)) 0 2px,transparent 2px 5px);clip-path:polygon(0 45%,8% 10%,15% 40%,24% 5%,33% 42%,43% 15%,52% 45%,60% 0,71% 40%,82% 12%,91% 44%,100% 20%,100% 80%,91% 56%,82% 88%,71% 60%,60% 100%,52% 55%,43% 85%,33% 58%,24% 95%,15% 60%,8% 90%,0 55%)}
+.key{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11px}.key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--k);margin-right:4px;vertical-align:-1px}
+.pg{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--accent) var(--v),var(--fill) 0);width:100%}
+.set{width:100%;display:grid;gap:4px}.set div{border-radius:6px;background:var(--fill);padding:4px 9px;font-size:11px;display:flex;justify-content:space-between}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font-size:11px}.tabs span{padding:3px 8px;border-radius:6px;background:var(--fill)}.tabs .on{background:var(--accent);color:#fff}
+kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.lvl{display:inline-flex;gap:2px;align-items:center}.lvl i{width:3px;height:var(--h);border-radius:2px;background:#30D158}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:16px}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}thead th{border:0;font-size:13px;font-weight:500;color:var(--secondary)}
+[hidden]{display:none!important}
+@media(max-width:860px){.ba{grid-template-columns:1fr}.index{columns:1}.p{padding:16px}.p>header{flex-wrap:wrap}.top{position:static;margin-bottom:20px}dl{grid-template-columns:1fr}dt{margin-top:6px}.gl{flex-wrap:wrap;justify-content:center;border-radius:20px}.dock .cnt{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+<symbol id="i-micoff" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M4 3l16 18"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="currentColor"/><path d="M15 9.500a4 4 0 0 1 0 5M17.500 7a8 8 0 0 1 0 10"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="2.500" fill="currentColor"/><path d="M17.500 10.500l4-2.500v8l-4-2.500z" fill="currentColor"/></symbol>
+<symbol id="i-videooff" viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="2.500" fill="currentColor"/><path d="M17.500 10.500l4-2.500v8l-4-2.500zM4 3l16 18"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></symbol>
+<symbol id="i-click" viewBox="0 0 24 24"><path d="M10 10l10 4-4.500 1.500L14 20zM9 3v3M3 9h3M4.800 4.800l2 2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2 2M16.700 16.700l2 2M18.700 5.300l-2 2M7.300 16.700l-2 2"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.500" y="6" width="19" height="12" rx="2"/><path d="M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14.500h8"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM9 11h6M9 15h6"/></symbol>
+<symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500l12 7.500-12 7.500z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.500h16M9 6V4h6v2M6.500 6.500l1 14h9l1-14M10 10.500v6M14 10.500v6"/></symbol>
+<symbol id="i-rewind" viewBox="0 0 24 24"><path d="M12 6v12l-8.500-6zM20.500 6v12L12 12z" fill="currentColor"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M8 10.500h5M10.500 8v5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.500 9.500h9M9 12.500h6M11 15.500h2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2.500h10V19H3z"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M8 5v14M16 5v14M3.500 12h17"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.500h10v17l-5-4-5 4z"/></symbol>
+<symbol id="i-bubble" viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"/></symbol>
+<symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="3"/><path d="M7 12h4M13 12h4M7 15h7"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM4 4l16 16"/><circle cx="12" cy="12" r="2.500"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M5 10V5h5M19 14v5h-5M5 5l6 6M19 19l-6-6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.1"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H4v13h4"/></symbol>
+<symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.500"/><circle cx="6" cy="17" r="2.500"/><path d="M8.200 8.300L20 16M8.200 15.700L20 8"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5.500 12h.1M12 12h.1M18.500 12h.1" stroke-width="3"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.500a4 4 0 0 1-.5-8 5.500 5.500 0 0 1 10.700-.8 4.400 4.400 0 0 1-.2 8.800z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.300h.1"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.8 5.500 3.500 8.200 9 9-5.500.8-8.200 3.500-9 9-.8-5.500-3.500-8.200-9-9 5.500-.8 8.200-3.500 9-9z" fill="currentColor"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M8 9H5.500v11h13V9H16M12 14.500V3.500M8.500 7L12 3.500 15.500 7"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+<symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M7 9.500l5 1 5-1M12 10.500v4l-2.500 4M12 14.500l2.500 4M12 7h.1"/></symbol>
+</defs></svg>
+<div class="page">
+<div class="top" role="group" aria-label="Theme"><button data-t="">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+<h1>What to improve in Cloom</h1>
+<p class="lead">Cloom has more than enough features. The biggest gains are in trust: recordings that can disappear, blur that can be missing from a shared file, and actions that fail without saying so. After that come easier starting points and calmer toolbars.</p>
+<p class="sub"><b>All 29 were picked and built on 25 December 2026.</b> For Stitch, the clips are really joined. This page stays as the record of why; "Before" and "Problem" describe the app before the change. Mocks are simplified drawings with invented recordings. Laws are from the Laws of UX cards; they support an argument but don't prove it. Current styles are in <a href="design-system.html">design-system.html</a>.</p>
+<p class="sub"><b>How sure each one is.</b> "Seen" means I saw it in the running app. "In code" means I read the lines that cause it, without reproducing it. No test recording or export was made for this page; the finished changes were tested.</p>
+<div class="filters" role="group" aria-label="Filter"><button data-f="all">All</button><button data-f="S">Small only</button><button data-f="seen">Seen in the app</button></div>
+<ol class="index" id="index"></ol>
+<main id="list"></main>
+<h2 id="small">Smaller fixes</h2>
+<p class="sub">Each is a small, separate change. No mock needed.</p>
+<div class="tw"><table><thead><tr><th><th>Before<th>Change<th>Where</tr></thead><tbody id="smallrows"></tbody></table></div>
+<h2>Not checked when this was written</h2>
+<ul class="sub"><li>The recording bar, countdown, region selection and camera bubble, live on screen. Those findings come from the code.</li><li>VoiceOver, more than one display, and Google Drive while signed in.</li><li>What real users do. Claims about habits, such as which effects are rarely used, are assumptions. Watching two or three people record and share a video would settle most of them.</li></ul>
+</div>
+<script>
+const i=n=>`<svg class="i"><use href="#i-${n}"/></svg>`, ib=(n,s='',c='')=>`<span class="ib ${c}" style="${s}">${i(n)}</span>`, d='<span class="d"></span>', G='color:#30D158',B='color:#3aa0ff',R='color:#ff5a5e',DIM='opacity:.55';
+const card=inner=>`<div class="card"><div class="th"><span class="dur">4:12</span></div><div class="in">${inner}</div></div>`;
+const SECTIONS=[
+["Keep people's work safe","These come first. One bad loss outweighs many good recordings.",[
+{n:1,t:"Make blur reach every file you share",laws:"Cognitive Dissonance, Mental Model",e:"M",ev:"In code",
+ b:`<div class="win"><div class="vid" style="background:linear-gradient(135deg,#27476e,#4d7ea8);color:#fff">Card number 4242 …</div></div><p class="note">You blurred this in the editor.<br>"Share…" sends the original file.</p>`,
+ a:`<div class="win"><div class="vid" style="background:linear-gradient(135deg,#27476e,#4d7ea8);color:#fff"><span style="background:rgba(255,255,255,.35);filter:blur(3px);padding:6px 40px">&nbsp;</span></div></div><p class="note">Every way out uses the edited version. If you want the raw file, the button says <b>Share original</b>.</p>`,
+ now:`Blur can be lost in three ways. "Share…" sends the source file. Picking a social ratio skips blur. After a cut, trim or speed change, blur is applied at the wrong time, because regions are stored in source time and compared with edited time. Library export and Drive upload from the library also send the original.`,
+ ch:`Render edits before sharing, add blur to the social-ratio path, and convert region times to the edited timeline. Test with a real export.`,tr:`Sharing an edited video takes as long as an export.`,
+ src:`EditorExportView.swift:327, ExportService.swift:116-142, BlurRegionCompositor.swift:35, LibraryContentView.swift:363`},
+{n:2,t:"Never lose a recording without a word",laws:"Peak-End Rule, Feedback",e:"M",ev:"In code",
+ b:`<p class="note">Capture stops with an error at 24:10.<br>The toolbar disappears. No message, no file.</p><p class="note">⌘Q while recording: the app just quits.</p>`,
+ a:`<div class="dlg"><b>Recording stopped early</b><span>macOS ended the screen capture. Cloom saved the first 24:10.</span><div class="r"><span class="b">Show in Library</span><span class="b pri">OK</span></div></div><div class="dlg"><b>Stop and save before quitting?</b><div class="r"><span class="b">Keep recording</span><span class="b pri">Stop and save</span></div></div>`,
+ now:`When capture fails, the app goes back to idle and only writes to the log. Leftover segments are deleted at the next launch. Failing to resume after a pause also drops the recording, and leaves the toolbar on screen.`,
+ ch:`On failure, run the normal stop-and-save path and say what happened. Offer to recover leftover segments instead of deleting them. Ask before quitting while recording.`,tr:`One more question when quitting. Saved files may be partial.`,
+ src:`RecordingCoordinator+CaptureDelegate.swift:24, +PauseResume.swift:73, AppState.swift:86, CloomApp.swift:164`},
+{n:3,t:"Say when a video file is missing",laws:"Feedback, Constraints",e:"S",ev:"Seen",seen:1,
+ b:`<div class="win"><div class="bar">${i('back')} Onboarding walkthrough</div><div class="vid"></div><div class="tl" style="border-radius:0;height:34px"></div><div class="bar" style="border:0">${ib('play')}<span class="b">Mark In</span><span class="sp"></span><span class="b pri">Share</span></div></div>`,
+ a:`<div class="win"><div class="bar">${i('back')} Onboarding walkthrough</div><div class="vid" style="height:150px"><div>${ib('warn','font-size:26px;width:auto')}<br><b>The video file is missing</b><br><span style="color:var(--secondary)">It was moved or deleted from your save folder.</span><br><span style="display:inline-flex;gap:6px;margin-top:8px"><span class="b pri">Locate file…</span><span class="b">Remove from library</span></span></div></div></div>`,
+ now:`The one recording in your library points to a file that is gone. The editor still opens, blank, with every control active. Only the log mentions it.`,
+ ch:`Check for the file when the editor opens. Show a clear state with two ways forward, and mark the card in the library.`,tr:`None.`,src:`EditorState.swift:66, 545, 562; EditorContentView.swift:44`},
+{n:4,t:"Use the Trash, and warn before links break",laws:"Jakob's Law, Cognitive Dissonance",e:"S",ev:"In code",
+ b:`<div class="dlg"><b>Delete 3 recordings?</b><span>This will permanently delete the selected recordings and their files from disk.</span><div class="r"><span class="b">Cancel</span><span class="b red">Delete</span></div></div><p class="note">"Re-upload to Google Drive" and "Delete" from Drive act at once.</p>`,
+ a:`<div class="dlg"><b>Move 3 recordings to the Trash?</b><span>You can put the files back from the Trash.</span><div class="r"><span class="b">Cancel</span><span class="b red">Move to Trash</span></div></div><div class="dlg"><b>Replace the file on Google Drive?</b><span>Links you already sent will stop working.</span><div class="r"><span class="b">Cancel</span><span class="b">Replace</span></div></div>`,
+ now:`Deleted files skip the Trash. Re-uploading deletes the shared file first, so a failed upload leaves you with no file and a dead link. Deleting from Drive clears the link even if the delete failed.`,
+ ch:`Use the system Trash. Confirm Drive actions, upload the new file before removing the old one, and keep the link when a delete fails.`,tr:`Disk space is freed only when the Trash is emptied. Titles, notes and transcripts still go.`,
+ src:`VideoLibraryService.swift:12, DriveUploadManager.swift:210, EditorExportView.swift:309`}]],
+["Start and finish a recording","The main journey, from first launch to a video you can share.",[
+{n:5,t:"Make drawing, clicks and spotlight work from the Ready bar",laws:"Feedback, Cognitive Dissonance",e:"S",ev:"In code",
+ b:`<div class="gl"><span class="led" style="background:#30D158"></span><span style="${G}">Ready</span>${d}${ib('pen',B)}${ib('click',B)}${ib('sun',B)}${d}<span class="go">${i('rec')}</span></div><p class="note">Icons turn blue. Recording starts, and nothing is drawn or highlighted.</p>`,
+ a:`<div class="gl"><span class="led" style="background:#ff4245"></span>0:04${d}${ib('pen','','on')}${ib('click','','on')}${ib('sun','','on')}${d}<span class="go">${i('stop')}</span></div><p class="note">Whatever was on in the Ready bar starts with the recording.</p>`,
+ now:`These switches need an object that is only created once recording begins, and nothing turns them on afterwards. They work only if Keystrokes was switched on first.`,
+ ch:`Create that object when the Ready bar opens, or apply the switches when capture starts.`,tr:`None.`,src:`RecordingCoordinator+Toggles.swift:61-99, +Capture.swift:131`},
+{n:6,t:"Remember the microphone, and show that it hears you",laws:"Principle of Least Effort, Feedback",e:"M",ev:"In code",
+ b:`<div class="gl"><span style="${G}">Ready</span>${d}${ib('micoff',R)}${ib('speaker')}${ib('videooff',DIM)}${d}<span class="go">${i('rec')}</span></div><p class="note">The microphone is off after every launch. One small icon is the only warning.</p>`,
+ a:`<div class="gl">${ib('mic')}<span class="lvl">${[6,11,16,9,13,5].map(h=>`<i style="--h:${h}px"></i>`).join('')}</span><span>MacBook Mic</span>${d}${ib('speaker')}${ib('videooff',DIM)}${d}<span class="go">${i('rec')} Record</span></div><p class="note">Last choice kept. A live level shows it is working.</p>`,
+ now:`Microphone and camera choices are not saved. It is easy to record a whole take with no voice.`,ch:`Save both choices, and reuse the level meter that already exists in Settings.`,tr:`A remembered microphone can record sound you did not expect. The level bar makes that visible. Saving alone is small; the meter makes this medium.`,
+ src:`RecordingCoordinator.swift:14, MicLevelMonitor.swift`},
+{n:7,t:"Put a Record button in the library",laws:"Discoverability, Jakob's Law",e:"S",ev:"Seen",seen:1,
+ b:`<div class="win"><div class="bar"><b>All Videos</b><span class="sp"></span>${i('grid')}${i('list')}${i('sort')}${i('filter')}${i('checkc')}<span class="b">${i('search')} Search</span></div><div class="vid" style="height:130px"><div>${ib('rec','font-size:24px;width:auto')}<br><b>No Recordings Yet</b><br><span style="color:var(--secondary)">Click the menu bar icon or press your global hotkey to start recording.</span></div></div></div>`,
+ a:`<div class="win"><div class="bar"><b>All Videos</b><span class="sp"></span>${i('grid')}${i('list')}${i('sort')}${i('filter')}<span class="b">${i('search')} Search</span><span class="b pri" style="background:var(--red)">${i('rec')} Record</span></div><div class="vid" style="height:130px"><div><b>Make your first recording</b><br><span style="color:var(--secondary)">Or press <kbd>⇧⌘R</kbd> from anywhere.</span><br><span style="display:inline-flex;gap:6px;margin-top:9px"><span class="b pri">Full screen</span><span class="b">Window…</span><span class="b">Region…</span></span></div></div></div>`,
+ now:`The main window of a recording app has no way to record. The empty state sends you to another place and does not name the shortcut.`,ch:`Add Record to the toolbar with the same three options as the menu bar, and offer them in the empty state.`,tr:`One more toolbar item.`,src:`LibraryContentView.swift:121, 231`},
+{n:8,t:"Calm the recording bar",laws:"Hick's Law, Law of Proximity, Fitts' Law",e:"M",ev:"In code",
+ b:`<div class="gl" style="gap:5px"><span class="led" style="background:#ff4245"></span>2:07${ib('pause')}${d}${ib('mic')}${ib('speaker')}${ib('video')}${d}${ib('pen',B)}${ib('click')}${ib('sun')}${ib('zoom')}${ib('keyboard')}${ib('doc')}${d}${ib('trash',DIM)}<span class="go">${i('stop')}</span></div><p class="note">12 icons of equal weight. Discard sits beside Stop. While paused, the time is hidden.</p>`,
+ a:`<div class="gl"><span class="go">${i('stop')} Stop</span><span class="led" style="background:#ff4245"></span>2:07${ib('pause')}${d}${ib('mic')}${ib('speaker')}${ib('video')}${d}${ib('pen','','on')}<span class="b" style="background:rgba(255,255,255,.16)">Effects · 1</span>${d}${ib('more')}</div><p class="note">Effects: clicks, spotlight, zoom, keystrokes, teleprompter.<br>More: discard. "On" is a filled shape, not only a colour.</p>`,
+ now:`On and off differ mostly by blue and white. "Off" is red for the microphone and grey for the others. The same trash icon means "discard recording" and "clear drawing".`,ch:`Group the effects, move Discard away from Stop, label Stop, fill switches that are on, and keep the time while paused.`,tr:`Effects take one more click while recording, and current users must relearn positions. The restyling alone is small.`,
+ src:`RecordingToolbarContentView.swift:133-226, ReadyToolbarContentView.swift:63`},
+{n:9,t:"Give the countdown and region picker a way out",laws:"Signifiers, Constraints",e:"S",ev:"In code",
+ b:`<span style="font:700 64px/1 ui-rounded,system-ui">3</span><p class="note">Nothing cancels it. The region picker is a dimmed screen with no words.</p>`,
+ a:`<span style="font:700 64px/1 ui-rounded,system-ui">3</span><span class="gl">Press <b>⇧⌘R</b> to cancel</span><span style="border:2px dashed #fff;padding:10px 24px">Drag to choose an area. Esc to cancel.</span>`,
+ now:`The shortcut and menu ignore the countdown. The region picker handles Esc, but its window may never receive the key; that needs a check on screen.`,ch:`Let the shortcut and menu cancel the countdown, and add one line of instruction to both.`,tr:`None.`,src:`AppState.swift:61, RegionSelectionWindow.swift:18, 103`},
+{n:10,t:"End on the finished video",laws:"Peak-End Rule, Feedback",e:"S",ev:"Seen in part",seen:1,
+ b:`<p class="note">Stop. The bar disappears.<br>Later, a notification:</p><div class="dlg"><b>Recording Complete</b><div class="r"><span class="b">Open Library</span></div></div><p class="note">Clicking it does not bring the library forward.</p>`,
+ a:`<div class="win"><div class="bar"><b>All Videos</b></div><div style="padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">${card(`<b style="font-size:11px">New recording</b><span style="font-size:10px;color:var(--secondary)">Saving… then it opens here</span><span class="pg" style="--v:70%"></span>`)}<span style="display:grid;gap:6px"><span class="b">${i('share')} Share</span><span class="b">${i('scissors')} Edit</span></span></div></div>`,
+ now:`The click looks for a window with "Library" in its title. The real title is "All Videos (1)", so no window matches. In list view, the saving card is missing too.`,ch:`Find the window by its identifier and open it if closed. Show the saving card in both views. Optionally open the library after Stop.`,tr:`Opening the library takes the focus, so that part could be a setting.`,src:`CloomApp.swift:242, LibraryContentView.swift:179-226`},
+{n:11,t:"Ask only for the permission you need",laws:"Principle of Least Effort, Goal-Gradient Effect",e:"S",ev:"Seen",seen:1,
+ b:`<div class="set" style="max-width:280px"><b>Required</b><div>Screen Recording <span>Grant</span></div><div>Camera <span>Grant</span></div><div>Microphone <span>Grant</span></div></div><span class="b" style="opacity:.5">Let's Record!</span><p class="note">All three, or you can't record at all.</p>`,
+ a:`<div class="set" style="max-width:280px"><b>Needed</b><div>Screen Recording <span style="color:var(--green)">${i('checkc')}</span></div><b style="margin-top:4px">Add now, or when you first use it</b><div>Microphone <span>Grant</span></div><div>Camera <span>Grant</span></div></div><span class="b pri">Continue</span>`,
+ now:`Camera and microphone are off by default but required to start. If one is missing, "Start Recording" in the menu is replaced by grey text that does not say why. "Let's Record!" then opens another setup card.`,ch:`Require only Screen Recording. Ask for the others when they are switched on. Rename the button.`,tr:`The first use of the camera or microphone is interrupted by a system prompt, so do the ask in the Ready bar, before recording.`,src:`PermissionChecker.swift:36, 57; CloomApp.swift:125; OnboardingView.swift:113`}]],
+["Find and manage videos","The library and settings.",[
+{n:12,t:"Let titles lead on library cards",laws:"Von Restorff Effect, Law of Similarity",e:"S",ev:"Seen",seen:1,
+ b:card(`<b style="font-size:11px">Onboarding walkthrough</b><span style="font-size:10px;text-align:right;color:var(--faint)">240 days</span><span style="font-size:10px;color:var(--secondary)">Shows new teammates how to set up…</span><span><span class="chip" style="--k:var(--blue)">3456x2234</span> <span class="chip" style="--k:var(--green)">48 MB</span></span><span><span class="chip" style="--k:var(--purple)">Medium</span> <span class="chip" style="--k:var(--orange)">Screen+Cam</span></span>`),
+ a:card(`<b style="font-size:13px">Onboarding walkthrough</b><span style="font-size:11px;color:var(--secondary)">Apr 29 · 48 MB</span><span style="font-size:11px;color:var(--secondary)">Shows new teammates how to set up…</span><span><span class="chip" style="--k:var(--purple);font-size:11px">● Team</span></span>`),
+ now:`Four chips in four colours are brighter than the title, and their colours carry no meaning. Text is 9 to 11 pt. The date has 1.9:1 contrast in light mode and 2.3:1 in dark; 4.5:1 is the usual minimum. "240 days" lacks "ago" and is hard to place.`,ch:`One quiet line for date and size. Keep colour for tags and status. Resolution, quality and type stay in the tooltip and Info panel. Use a real date after a week.`,tr:`You can no longer scan the grid by resolution or type.`,src:`VideoCardView.swift:82, 103-115, 207`},
+{n:13,t:"Show what you can do with a video",laws:"Discoverability, Feedback",e:"M",ev:"In code",
+ b:`${card(`<b style="font-size:11px">Onboarding walkthrough</b>`)}<p class="note">Share, rename, move, upload and delete are right-click only.<br>Empty folder: No Results for "No videos".</p>`,
+ a:`<div style="position:relative">${card(`<b style="font-size:12px">Onboarding walkthrough</b>`)}<span class="ib" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);color:#fff">${i('more')}</span></div><div class="vid" style="height:auto;padding:0"><div><b>No videos match these filters</b><br><span class="b" style="margin-top:6px">Clear filters</span></div></div>`,
+ now:`Nothing on a card hints at the menu, there is no Delete key or ⌘-click, and an empty folder reads like a failed search.`,ch:`Show a "…" button on hover that opens the same menu. Add ⌘⌫ and ⌘-click. Write separate empty states for folder, tag and filter.`,tr:`Slightly more on each card. That people miss right-click is an assumption.`,src:`LibraryVideoGrid.swift:53-156, LibraryContentView.swift:127`},
+{n:14,t:"Group settings by task",laws:"Chunking, Law of Proximity",e:"M",ev:"In code",
+ b:`<div class="tabs"><span>General</span><span class="on">Recording</span><span>Webcam</span><span>Shortcuts</span><span>AI</span><span>Cloud</span><span>About</span></div><div class="set">${['Creator Mode','Video','Audio','Microphone','Camera','Countdown','Save Location','Keystrokes','Teleprompter','Silence Detection'].map(x=>`<div>${x}</div>`).join('')}</div>`,
+ a:`<div class="tabs"><span>General</span><span class="on">Recording</span><span>Camera</span><span>On-screen</span><span>Clean-up</span><span>Accounts</span><span>Shortcuts</span></div><div class="set">${['Video','Audio and microphone','Countdown','Save location'].map(x=>`<div>${x}</div>`).join('')}</div><p class="note">On-screen: keystrokes, teleprompter, Creator Mode.<br>Clean-up: silences and filler words together.<br>Accounts: OpenAI and Google Drive.</p>`,
+ now:`Recording holds ten sections in a 480 pt window. Silence settings are there while filler-word settings are under AI, though the editor uses them side by side.`,ch:`Regroup into seven tabs, with About moved to the app menu. Show filler words as compact tags instead of one row each.`,tr:`Returning users must find things again. A quick card sort with a few people would test the names.`,src:`RecordingSettingsTab.swift:61-225, AISettingsTab.swift`}]],
+["Edit with confidence","The editor and export.",[
+{n:15,t:"Sort the editor toolbar into three groups",laws:"Hick's Law, Law of Proximity",e:"L",ev:"Seen",seen:1,
+ b:`<div class="win"><div class="bar" style="gap:2px;border:0;padding:6px">${ib('play')}<span class="b" style="font-size:10px">Mark In</span><span class="b" style="font-size:10px">Silences</span><span class="sp"></span>${ib('list')}${ib('bookmark','color:var(--green)')}${ib('bubble','color:var(--blue)')}<span class="b" style="font-size:10px;padding:4px 5px">Stitch</span>${ib('photo')}${ib('eyeoff','color:var(--red)')}${ib('cc')}${ib('doc')}${ib('expand')}${ib('info')}${ib('copy')}<span class="b pri" style="font-size:10px;padding:4px 8px">Share</span></div></div><p class="note">Up to 18 controls in one row. Up to five panels can open at once and squeeze the video.</p>`,
+ a:`<div class="win"><div class="bar">${i('back')} <b>Onboarding</b><span class="sp"></span>${ib('more')}<span class="b pri">Share</span></div><div style="display:flex"><div class="vid" style="flex:1">video</div><div style="width:44%;border-left:1px solid var(--line);padding:8px;font-size:11px"><div class="tabs" style="justify-content:start"><span class="on">Transcript</span><span>Notes</span><span>Blur</span><span>Info</span></div></div></div><div class="bar" style="border-top:1px solid var(--line);border-bottom:0;gap:4px">${ib('play')} 0:12<span class="sp"></span>${ib('undo')}${ib('redo')}<span class="b">${i('scissors')} Cut</span><span class="b">Clean up</span><span class="b">1x</span></div></div>`,
+ now:`Playback, editing, panels and file actions share one strip. Three icons are coloured for no clear reason. The "copy" icon hides transcript export.`,ch:`Editing tools under the video, one side panel with tabs, and file actions at the top next to Share.`,tr:`Two panels can't be open together, and it is the largest change here. Moving only the file actions is a small first step.`,src:`EditorToolbarView.swift:19-215, EditorContentView.swift`},
+{n:16,t:"One colour per meaning on the timeline, with bigger handles",laws:"Law of Similarity, Stroop Effect, Fitts' Law",e:"M",ev:"Seen in part",seen:1,
+ b:`<div class="tl"><i class="wv"></i><i style="left:0;width:5px;background:var(--yellow)"></i><i style="right:0;width:5px;background:var(--yellow)"></i><i style="left:18%;width:12%;background:color-mix(in srgb,var(--red) 40%,transparent)"></i><i style="left:40%;width:2px;background:var(--red)"></i><i style="left:55%;width:14%;top:auto;height:6px;background:var(--red)"></i><i style="left:74%;width:7%;border:1px dashed var(--orange);background:color-mix(in srgb,var(--orange) 25%,transparent)"></i><i style="left:88%;width:2px;background:var(--orange)"></i></div><div class="key"><span style="--k:var(--red)">Cut, playhead, blur</span><span style="--k:var(--orange)">Suggested cut, mark-in, re-record</span></div>`,
+ a:`<div class="tl" style="--w:#8e8e93"><i class="wv"></i><i style="left:0;width:12px;background:var(--yellow);border-radius:5px 0 0 5px"></i><i style="right:0;width:12px;background:var(--yellow);border-radius:0 5px 5px 0"></i><i style="left:18%;width:12%;background:color-mix(in srgb,var(--red) 40%,transparent)"></i><i style="left:40%;width:2px;background:var(--label)"></i><i style="left:calc(40% - 5px);width:12px;height:10px;border-radius:3px;background:var(--label)"></i><i style="left:55%;width:14%;top:auto;height:12px;border-radius:3px;background:var(--purple)"></i><i style="left:74%;width:7%;border:1px dashed var(--red)"></i></div><div class="key"><span style="--k:var(--red)">Cut (dashed: suggested)</span><span style="--k:var(--label)">Playhead</span><span style="--k:var(--purple)">Blur</span><span style="--k:var(--yellow)">Trim</span></div><span style="align-self:end;display:flex;gap:4px"><span class="b">−</span><span class="b">Fit</span><span class="b">+</span></span>`,
+ now:`Red marks cuts, the playhead and blur; the red playhead at 0:00 covers the trim handle. Trim handles are 10 pt wide and half hidden at the ends. With no zoom, one point is about 0.7 seconds in a 10-minute video.`,ch:`One colour each, handles drawn inside the edge with a 24 pt grab area, and blur bars you can select. Zoom is a later, larger step.`,tr:`Current users relearn colours. Zoom also needs the view to follow the playhead.`,src:`TimelineView.swift, TrimHandlesView.swift:44, CutRegionOverlay.swift`},
+{n:17,t:"One drag, one undo, and shortcuts you can see",laws:"Jakob's Law, Discoverability",e:"S",ev:"In code",
+ b:`<div class="key"><span style="--k:var(--fill)">Drag a trim handle</span></div><p class="note">⌘Z moves it back a few pixels. One long drag fills all 50 undo steps, so earlier cuts can't be undone.</p><span class="b">Tooltip: Set cut start point at playhead</span>`,
+ a:`<span style="display:flex;gap:4px">${ib('undo')}${ib('redo')}</span><p class="note">⌘Z puts the handle back where it was.</p><span class="b">Set cut start point <kbd>I</kbd></span>`,
+ now:`Undo is saved on every mouse movement. There is no Undo button, and no tooltip in the editor names its key.`,ch:`Save one undo step when a drag starts. Add Undo and Redo buttons, and keys in tooltips.`,tr:`Two more buttons.`,src:`EditorState.swift:331-349, 442; EDLUndoManager.swift; EditorToolbarView.swift`},
+{n:18,t:"Honest progress, then a clear finish",laws:"Doherty Threshold, Peak-End Rule",e:"M",ev:"In code",
+ b:`<div class="dlg"><b>Share</b><span class="pg" style="--v:0%"></span><span>Exporting 0%</span></div><p class="note">Often stays at 0% until it is done, with no cancel. Then the sheet closes.</p>`,
+ a:`<div class="dlg"><b>Exporting…</b><span class="pg" style="--v:62%"></span><div class="r" style="justify-content:space-between"><span>62%</span><span class="b">Cancel</span></div></div><div class="dlg"><b>${i('checkc')} Exported to Movies</b><div class="r"><span class="b">Show in Finder</span><span class="b pri">Done</span></div></div>`,
+ now:`Most export paths never report progress. Upload shows "Uploading 0%" while it is still exporting. Choosing "Replace" for an existing file probably fails; that needs a test. Uploading copies a public link without saying so.`,ch:`Report progress on every path, name each step, allow cancel, and end with "Show in Finder" or "Link copied, anyone with it can view".`,tr:`One more click to close the sheet.`,src:`ExportService.swift:47-196, EditorExportView.swift:230-300, DriveUploadManager.swift:194`},
+{n:19,t:"Finish Stitch, or hide it for now",laws:"Cognitive Dissonance",e:"S",ev:"In code",
+ b:`<div class="dlg"><b>Stitch</b><span>1. Onboarding walkthrough</span><span>2. Closing remarks</span></div><p class="note">The export contains only the first clip.</p>`,
+ a:`<p class="note">Hide the button until it works, <b>or</b> make the export join the clips.</p><div class="dlg"><b>Stitch</b><span>1. Onboarding walkthrough · 4:12</span><span>2. Closing remarks · 0:48</span><span><b>Total 5:00</b></span></div>`,
+ now:`You can add and order clips, but export always receives an empty list, and the preview does not play them. The Features window advertises it.`,ch:`Hiding it is small. Making it work is medium, because blur and subtitles must account for the longer video.`,tr:`Hiding removes an advertised feature for a while.`,src:`ExportService.swift:127, StitchPanelView.swift`}]]];
+const SMALL=[
+["a","\"Edit Tag…\" opens a blank New Tag sheet, so a tag's colour can't be changed.","Pass the tag to the sheet.","LibrarySidebarView.swift:264"],
+["b","Selected videos stay selected when you change folder or filter, so Delete can remove ones you can't see.","Clear the selection when the list changes.","LibraryContentView.swift:20, 354"],
+["c","\"Transcribing…\" spins forever when there is no API key, auto-transcribe is off, or it fails.","Stop when processing ends, and show the reason with Retry.","EditorState.swift:185, AIOrchestrator.swift:21"],
+["d","Hiding the teleprompter deletes its script.","Keep the script and offer it next time.","+Teleprompter.swift:70"],
+["e","\"Confirm Rewind\" starts recording at once, with no countdown.","Return to paused, and label the button \"Cut last 10 s\".","+Rewind.swift:61"],
+["f","\"Discard\" is the default button of its alert, so Return may delete the recording.","Make Cancel the default.","DiscardConfirmationWindow.swift:11"],
+["g","\"Edits will be applied\" appears even when nothing was edited.","Compare the trim end with the duration.","EditDecisionListModel.swift:144"],
+["h","Feature cards react to the pointer but do nothing. They also always show the default shortcuts, even after you change them.","Remove the hover effect and read the real shortcut.","FeaturesView.swift:92, AppFeature.swift"],
+["i","The \"+\" beside Folders and Tags is tiny and has no label. Tag dots in lists are 8 pt.","24 pt targets with tooltips and accessibility labels.","LibrarySidebarView.swift:86, LibraryListRowView.swift:52"],
+["j","Small text uses .tertiary, at about 2:1 contrast.","Use .secondary for anything people need to read.","18 places"],
+];
+const all=SECTIONS.flatMap(s=>s[2]), size={S:'Small',M:'Medium',L:'Large'}, $=s=>document.querySelector(s);
+$('#index').innerHTML=all.map(p=>`<li data-id="${p.n}"><b>${p.n}</b><a href="#p${p.n}">${p.t}</a><em>${size[p.e]}</em></li>`).join('');
+$('#list').innerHTML=SECTIONS.map(([t,s,ps])=>`<section><h2>${t}</h2><p class="sub">${s}</p>${ps.map(p=>`<article class="p" id="p${p.n}" data-id="${p.n}"><header><div><h3><span>${p.n}</span>${p.t}</h3><div class="laws">${p.laws} · ${size[p.e]} · ${p.ev} · <b>Applied</b></div></div></header>
+<div class="ba"><figure><figcaption>Before</figcaption><div class="m ${[2,5,6,8,9].includes(p.n)?'desk':''}">${p.b}</div></figure><figure><figcaption>After</figcaption><div class="m ${[2,5,6,8,9].includes(p.n)?'desk':''}">${p.a}</div></figure></div>
+<dl><dt>Problem</dt><dd>${p.now}</dd><dt>Change</dt><dd>${p.ch}</dd><dt>Trade-off</dt><dd>${p.tr}</dd><dt>Where</dt><dd><code>${p.src}</code></dd></dl></article>`).join('')}</section>`).join('');
+$('#smallrows').innerHTML=SMALL.map(r=>`<tr><td>${r[0]}<td>${r[1]}<td>${r[2]}<td><code>${r[3]}</code></tr>`).join('');
+const press=(sel,btn)=>document.querySelectorAll(sel).forEach(o=>o.setAttribute('aria-pressed',o===btn));
+document.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{press('.filters button',b);const f=b.dataset.f;all.forEach(p=>{const show=f==='all'||(f==='S'&&p.e==='S')||(f==='seen'&&p.seen);document.querySelectorAll(`[data-id="${p.n}"]`).forEach(x=>x.hidden=!show)});document.querySelectorAll('#list section').forEach(s=>s.hidden=![...s.querySelectorAll('.p')].some(x=>!x.hidden))});
+press('.filters button',$('.filters [data-f=all]'));
+document.querySelectorAll('.top button').forEach(b=>b.onclick=()=>{press('.top button',b);document.documentElement.dataset.theme=b.dataset.t});press('.top button',$('.top [data-t=""]'));
+</script>
+</body>
+</html>

@@ -36,6 +36,13 @@ final class MicLevelMonitor: NSObject, ObservableObject {
         }
 
         let output = AVCaptureAudioDataOutput()
+        // The callback reads interleaved 32-bit float; not every mic delivers that by default
+        output.audioSettings = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVLinearPCMBitDepthKey: 32,
+            AVLinearPCMIsFloatKey: true,
+            AVLinearPCMIsNonInterleaved: false,
+        ]
         output.setSampleBufferDelegate(self, queue: queue)
         if session.canAddOutput(output) { session.addOutput(output) }
 
@@ -66,6 +73,7 @@ final class MicLevelMonitor: NSObject, ObservableObject {
         session = nil
         audioOutput = nil
         level = 0
+        rawLevel = 0
     }
 }
 

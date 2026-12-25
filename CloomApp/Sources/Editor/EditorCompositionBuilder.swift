@@ -47,115 +47,70 @@ struct EDLSnapshot: Sendable {
 actor EditorCompositionBuilder {
     enum BuildError: LocalizedError {
         case noVideoTrack
-        case noSourceAsset
-        case exportFailed(String)
+        case nothingLeft
 
         var errorDescription: String? {
             switch self {
             case .noVideoTrack: "No video track found"
-            case .noSourceAsset: "Source asset could not be loaded"
-            case .exportFailed(let msg): "Export failed: \(msg)"
+            case .nothingLeft: "Nothing is left of the video after your cuts."
             }
         }
     }
 
-    func build(
-        edl: EDLSnapshot,
-        sourceURL: URL,
-        stitchURLs: [URL]
-    ) async throws -> CompositionResult {
+    /// Joins the kept parts of every clip, each at its own speed.
+    func build(clips: [ExportClip]) async throws -> CompositionResult {
         let composition = AVMutableComposition()
-
         guard let videoTrack = composition.addMutableTrack(
-            withMediaType: .video,
-            preferredTrackID: kCMPersistentTrackID_Invalid
+            withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid
         ) else { throw BuildError.noVideoTrack }
 
-        // Build time ranges from trim + cuts
-        let sourceAsset = AVURLAsset(url: sourceURL)
-        let sourceDuration = try await sourceAsset.load(.duration)
-        let timeRanges = buildTimeRanges(edl: edl, totalDuration: sourceDuration)
-
-        // Load ALL source audio tracks (e.g. Track 0 = system, Track 1 = mic)
-        let sourceVideoTracks = try await sourceAsset.loadTracks(withMediaType: .video)
-        let sourceAudioTracks = try await sourceAsset.loadTracks(withMediaType: .audio)
-
-        // Create one composition audio track per source audio track
-        var compAudioTracks: [AVMutableCompositionTrack] = []
-        for _ in sourceAudioTracks {
-            if let t = composition.addMutableTrack(
-                withMediaType: .audio,
-                preferredTrackID: kCMPersistentTrackID_Invalid
-            ) {
-                compAudioTracks.append(t)
+        var audioTracks: [AVMutableCompositionTrack] = []
+        for clip in clips {
+            let asset = AVURLAsset(url: clip.url)
+            guard let sourceVideo = try await asset.loadTracks(withMediaType: .video).first else {
+                throw BuildError.noVideoTrack
             }
-        }
-
-        // Insert source segments
-        var insertTime = CMTime.zero
-        for range in timeRanges {
-            if let srcVideo = sourceVideoTracks.first {
-                try videoTrack.insertTimeRange(range, of: srcVideo, at: insertTime)
+            // One composition track per source track (such as system audio and microphone)
+            let sourceAudio = try await asset.loadTracks(withMediaType: .audio)
+            while audioTracks.count < sourceAudio.count {
+                guard let track = composition.addMutableTrack(
+                    withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
+                ) else { break }
+                audioTracks.append(track)
             }
-            for (i, srcAudio) in sourceAudioTracks.enumerated() where i < compAudioTracks.count {
-                try compAudioTracks[i].insertTimeRange(range, of: srcAudio, at: insertTime)
-            }
-            insertTime = CMTimeAdd(insertTime, range.duration)
-        }
 
-        // Append stitched clips
-        for stitchURL in stitchURLs {
-            let asset = AVURLAsset(url: stitchURL)
-            let duration = try await asset.load(.duration)
-            let range = CMTimeRange(start: .zero, duration: duration)
-
-            let stitchVideoTracks = try await asset.loadTracks(withMediaType: .video)
-            let stitchAudioTracks = try await asset.loadTracks(withMediaType: .audio)
-
-            if let srcVideo = stitchVideoTracks.first {
-                try videoTrack.insertTimeRange(range, of: srcVideo, at: insertTime)
-            }
-            for (i, srcAudio) in stitchAudioTracks.enumerated() {
-                // Grow composition audio tracks if stitched clip has more tracks
-                while i >= compAudioTracks.count {
-                    if let t = composition.addMutableTrack(
-                        withMediaType: .audio,
-                        preferredTrackID: kCMPersistentTrackID_Invalid
-                    ) {
-                        compAudioTracks.append(t)
-                    }
+            let clipStart = composition.duration
+            var insertTime = clipStart
+            for range in Self.buildTimeRanges(edl: clip.edl, totalDurationMs: clip.durationMs) {
+                try videoTrack.insertTimeRange(range, of: sourceVideo, at: insertTime)
+                for (target, source) in zip(audioTracks, sourceAudio) {
+                    // A track can be shorter than the video, for example if the mic was switched on late
+                    let available = try await source.load(.timeRange).intersection(range)
+                    guard available.duration > .zero else { continue }
+                    try target.insertTimeRange(
+                        available, of: source, at: insertTime + (available.start - range.start)
+                    )
                 }
-                if i < compAudioTracks.count {
-                    try compAudioTracks[i].insertTimeRange(range, of: srcAudio, at: insertTime)
-                }
+                insertTime = insertTime + range.duration
             }
-            insertTime = CMTimeAdd(insertTime, duration)
+
+            let speed = clip.edl.speedMultiplier
+            if speed != 1, speed > 0 {
+                let length = insertTime - clipStart
+                composition.scaleTimeRange(
+                    CMTimeRange(start: clipStart, duration: length),
+                    toDuration: CMTimeMultiplyByFloat64(length, multiplier: 1 / speed)
+                )
+            }
         }
 
-        // Apply speed
-        if edl.speedMultiplier != 1.0 {
-            let currentDuration = composition.duration
-            let scaledDuration = CMTimeMultiplyByFloat64(currentDuration, multiplier: 1.0 / edl.speedMultiplier)
-            let fullRange = CMTimeRange(start: .zero, duration: currentDuration)
-            composition.scaleTimeRange(fullRange, toDuration: scaledDuration)
-        }
-
-        // Build audio mix if multiple audio tracks (mixes down to stereo on export)
-        let audioMix: AVMutableAudioMix? = compAudioTracks.count > 1
-            ? .stereoMix(from: compAudioTracks)
-            : nil
-
-        logger.info("Built composition: \(timeRanges.count) ranges, \(compAudioTracks.count) audio tracks, \(stitchURLs.count) stitched, speed=\(edl.speedMultiplier)x")
-
+        guard composition.duration > .zero else { throw BuildError.nothingLeft }
+        logger.info("Built composition: \(clips.count) clip(s), \(audioTracks.count) audio tracks")
         return CompositionResult(
             composition: composition,
             duration: composition.duration,
-            audioMix: audioMix
+            audioMix: audioTracks.count > 1 ? .stereoMix(from: audioTracks) : nil
         )
-    }
-
-    private func buildTimeRanges(edl: EDLSnapshot, totalDuration: CMTime) -> [CMTimeRange] {
-        Self.buildTimeRanges(edl: edl, totalDurationMs: Int64(totalDuration.seconds * 1000))
     }
 
     static func buildTimeRanges(edl: EDLSnapshot, totalDurationMs: Int64) -> [CMTimeRange] {
