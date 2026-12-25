@@ -91,14 +91,30 @@ final class ScreenCaptureService: NSObject {
             $0.creatorMode = settings.creatorModeEnabled
         }
 
-        try await stream.startCapture()
+        do {
+            try await stream.startCapture()
+        } catch {
+            await tearDown()
+            throw error
+        }
         delegate?.captureDidStart()
     }
 
     func stopCapture() async throws {
         guard let stream else { return }
-        try await stream.stopCapture()
+        // Close the file even if the stream already died, or everything captured is lost
+        let result: Result<Void, Error>
+        do {
+            result = .success(try await stream.stopCapture())
+        } catch {
+            result = .failure(error)
+        }
+        await tearDown()
+        logger.info("Capture stopped")
+        try result.get()
+    }
 
+    private func tearDown() async {
         let writer = captureState.withLock { $0.videoWriter }
         if let writer {
             await writer.finish()
@@ -113,7 +129,6 @@ final class ScreenCaptureService: NSObject {
             $0.creatorMode = false
         }
 
-        logger.info("Capture stopped")
         self.stream = nil
         self.currentConfig = nil
     }
@@ -133,9 +148,7 @@ final class ScreenCaptureService: NSObject {
         config.sourceRect = base.sourceRect
         config.destinationRect = base.destinationRect
         config.captureMicrophone = micEnabled
-        if micEnabled, let defaultMic = AVCaptureDevice.default(for: .audio) {
-            config.microphoneCaptureDeviceID = defaultMic.uniqueID
-        }
+        config.microphoneCaptureDeviceID = base.microphoneCaptureDeviceID
         try await stream.updateConfiguration(config)
         currentConfig = config
     }
@@ -151,9 +164,7 @@ final class ScreenCaptureService: NSObject {
         config.sourceRect = base.sourceRect
         config.destinationRect = base.destinationRect
         config.captureMicrophone = base.captureMicrophone
-        if base.captureMicrophone, let defaultMic = AVCaptureDevice.default(for: .audio) {
-            config.microphoneCaptureDeviceID = defaultMic.uniqueID
-        }
+        config.microphoneCaptureDeviceID = base.microphoneCaptureDeviceID
         try await stream.updateConfiguration(config)
         currentConfig = config
     }

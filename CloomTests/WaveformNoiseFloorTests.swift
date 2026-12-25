@@ -1,3 +1,4 @@
+import AVFoundation
 import Testing
 @testable import Cloom
 
@@ -78,5 +79,31 @@ struct WaveformNoiseFloorTests {
         let result100 = WaveformGenerator.applyNoiseFloor(peaks: peaks, micSensitivity: 100)
         let result150 = WaveformGenerator.applyNoiseFloor(peaks: peaks, micSensitivity: 150)
         #expect(result100 == result150)
+    }
+}
+
+@Suite("WaveformGenerator.generatePeaks")
+struct WaveformPositionTests {
+    /// Mono sound used to be drawn squeezed into the first half of the timeline.
+    @Test func monoSoundIsDrawnWhereItIsHeard() async throws {
+        let folder = try TestVideo.directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("mono.m4a")
+        try writeSound(to: url, seconds: 4, soundFrom: 3)
+
+        let peaks = try await WaveformGenerator().generatePeaks(from: url, peakCount: 40)
+        #expect(peaks[..<29].allSatisfy { $0 < 0.05 })
+        #expect(peaks[31..<39].allSatisfy { $0 > 0.2 })
+    }
+
+    private func writeSound(to url: URL, seconds: Int, soundFrom start: Int) throws {
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1,
+        ])
+        let frames = 44_100 * seconds
+        let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(frames))!
+        buffer.frameLength = AVAudioFrameCount(frames)
+        for i in 0..<frames { buffer.floatChannelData![0][i] = i < 44_100 * start ? 0 : 0.5 * sinf(Float(i) * 0.05) }
+        try file.write(from: buffer)
     }
 }

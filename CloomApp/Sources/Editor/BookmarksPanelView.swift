@@ -15,7 +15,6 @@ struct BookmarksPanelView: View {
             Divider()
             bookmarkList
         }
-        .frame(width: 260)
         .background(Color(.controlBackgroundColor))
     }
 
@@ -98,7 +97,7 @@ struct BookmarksPanelView: View {
             } else {
                 Text(bookmark.text.isEmpty ? "—" : bookmark.text)
                     .font(.system(size: 12))
-                    .foregroundStyle(bookmark.text.isEmpty ? .tertiary : .primary)
+                    .foregroundStyle(bookmark.text.isEmpty ? .secondary : .primary)
                     .lineLimit(1)
             }
 

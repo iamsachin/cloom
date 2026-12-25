@@ -1,10 +1,17 @@
 import SwiftUI
 
-struct CloudSettingsTab: View {
+struct AccountsSettingsTab: View {
+    @AppStorage(UserDefaultsKeys.aiAutoTranscribe) private var aiAutoTranscribe: Bool = true
     private var authService = GoogleAuthService.shared
 
     var body: some View {
         Form {
+            Section("OpenAI") {
+                APIKeyInputView()
+                Toggle("Transcribe after recording", isOn: $aiAutoTranscribe)
+                    .help("Creates the transcript, title, summary and chapters")
+            }
+
             Section("Google Drive") {
                 if authService.isSignedIn {
                     signedInView

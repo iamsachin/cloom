@@ -1,16 +1,11 @@
 import SwiftUI
 
-/// Toolbar section for auto-cut features (silence/filler removal).
-/// Shows preview/apply/cancel controls.
+/// Replaces the editing tools while suggested cuts (silences or filler words) are shown.
 struct AutoCutToolbarView: View {
     let state: EditorState
 
     var body: some View {
-        if state.isShowingCutPreview {
-            previewControls
-        } else {
-            autoCutButtons
-        }
+        previewControls
     }
 
     // MARK: - Preview Mode
@@ -21,11 +16,8 @@ struct AutoCutToolbarView: View {
         let totalCount = state.previewCutRanges.count
 
         HStack(spacing: 6) {
-            Image(systemName: "eye")
-                .foregroundStyle(.orange)
             Text("\(selectedCount) of \(totalCount) \(state.previewCutLabel)")
-                .font(.caption)
-                .foregroundStyle(.orange)
+                .foregroundStyle(.secondary)
 
             Button("Select All") {
                 state.selectAllPreviews()
@@ -39,11 +31,11 @@ struct AutoCutToolbarView: View {
             .controlSize(.small)
             .disabled(selectedCount == 0)
 
-            Button("Apply") {
+            Button("Cut Selected") {
                 state.applyPreviewedCuts()
             }
             .buttonStyle(.glassProminent)
-            .tint(.orange)
+            .tint(.timelineCut)
             .controlSize(.small)
             .disabled(selectedCount == 0)
 
@@ -51,29 +43,6 @@ struct AutoCutToolbarView: View {
                 state.dismissCutPreview()
             }
             .controlSize(.small)
-        }
-    }
-
-    // MARK: - Auto-Cut Buttons
-
-    @ViewBuilder
-    private var autoCutButtons: some View {
-        if !state.silenceRanges.isEmpty {
-            Button {
-                state.previewSilenceRemoval()
-            } label: {
-                Label("Silences", systemImage: "waveform.slash")
-            }
-            .help("Preview and remove silent regions")
-        }
-
-        if state.transcriptWords.contains(where: { $0.isFillerWord }) {
-            Button {
-                state.previewFillerRemoval()
-            } label: {
-                Label("Fillers", systemImage: "text.line.last.and.arrowtriangle.forward")
-            }
-            .help("Preview and remove filler words")
         }
     }
 }

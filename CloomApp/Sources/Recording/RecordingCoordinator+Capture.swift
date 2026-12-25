@@ -8,10 +8,10 @@ private let logger = Logger(subsystem: "com.cloom.app", category: "RecordingCoor
 
 extension RecordingCoordinator {
 
-    private static func recordingTimestamp() -> String {
+    static func recordingTimestamp(_ date: Date = Date()) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return formatter.string(from: Date())
+        return formatter.string(from: date)
     }
 
     func beginPreRecordingFlow() {
@@ -31,8 +31,12 @@ extension RecordingCoordinator {
         }
     }
 
-    private func enterReadyState() {
+    func enterReadyState() {
+        // A remembered device may have lost its permission since last time.
+        if micEnabled, !Self.isAuthorized(.audio) { micEnabled = false }
+        if cameraEnabled, !Self.isAuthorized(.video) { cameraEnabled = false }
         state = .ready
+        updateMicLevelMonitor()
         if cameraEnabled {
             startWebcam()
         }
@@ -81,23 +85,17 @@ extension RecordingCoordinator {
 
     func beginCapture() {
         guard checkDiskSpace() else {
+            cancelFailedStart()
             showLowDiskSpaceAlert()
-            state = .idle
             return
         }
 
         let filename = "Cloom Recording \(Self.recordingTimestamp()).mp4"
 
-        let customPath = UserDefaults.standard.string(forKey: UserDefaultsKeys.defaultSaveLocation) ?? ""
-        let saveDir: URL
-        if !customPath.isEmpty, FileManager.default.isWritableFile(atPath: customPath) {
-            saveDir = URL(fileURLWithPath: customPath)
-        } else {
-            guard let desktopURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first else {
-                logger.error("Failed to locate desktop directory")
-                return
-            }
-            saveDir = desktopURL
+        guard let saveDir = saveDirectory() else {
+            logger.error("Failed to locate desktop directory")
+            cancelFailedStart()
+            return
         }
         let outputURL = saveDir.appendingPathComponent(filename)
         let settings = RecordingSettings.fromDefaults()
@@ -127,11 +125,8 @@ extension RecordingCoordinator {
             activeCompositor = nil
         }
 
-        // Reuse existing annotation store (created early by keystroke toggle) or create new
-        let store = self.annotationStore ?? AnnotationStore()
-        self.annotationStore = store
-        let renderer = self.annotationRenderer ?? AnnotationRenderer(store: store)
-        self.annotationRenderer = renderer
+        ensureAnnotationStore()
+        let renderer = self.annotationRenderer
 
         // Create recording metrics and wire to capture service
         let metrics = RecordingMetrics()
@@ -159,10 +154,28 @@ extension RecordingCoordinator {
                 )
             } catch {
                 logger.error("Failed to start capture: \(error)")
-                state = .idle
+                cancelFailedStart()
                 showCaptureFailedAlert(error: error)
             }
         }
+    }
+
+    /// Nothing was captured yet: put everything away and go back to idle.
+    private func cancelFailedStart() {
+        stopWebcam()
+        cleanupAnnotations()
+        segments.forEach { try? FileManager.default.removeItem(at: $0.url) }
+        resetSegmentState()
+        recordingMetrics = nil
+        state = .idle
+    }
+
+    func saveDirectory() -> URL? {
+        let customPath = UserDefaults.standard.string(forKey: UserDefaultsKeys.defaultSaveLocation) ?? ""
+        if !customPath.isEmpty, FileManager.default.isWritableFile(atPath: customPath) {
+            return URL(fileURLWithPath: customPath)
+        }
+        return FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
     }
 
     /// Start capture using either a pre-built SCContentFilter or the selected CaptureMode.
@@ -197,8 +210,7 @@ extension RecordingCoordinator {
     }
 
     func makeSegmentURL() -> URL {
-        let tempDir = FileManager.default.temporaryDirectory
-        let segmentFilename = "cloom_segment_\(segmentIndex)_\(UUID().uuidString).mp4"
-        return tempDir.appendingPathComponent(segmentFilename)
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent(RecordingSegment.fileName(session: segmentSession, index: segmentIndex))
     }
 }

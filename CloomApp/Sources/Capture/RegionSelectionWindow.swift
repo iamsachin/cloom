@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import os.log
 
 private let logger = Logger(subsystem: "com.cloom.app", category: "RegionSelection")
@@ -15,7 +16,7 @@ final class RegionSelectionWindow {
         dismiss()
 
         for screen in NSScreen.screens {
-            let panel = NSPanel(
+            let panel = KeyablePanel(
                 contentRect: screen.frame,
                 styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
@@ -41,9 +42,13 @@ final class RegionSelectionWindow {
                 }
             )
             panel.contentView = selectionView
+            panel.initialFirstResponder = selectionView
             panel.orderFrontRegardless()
             panels.append(panel)
         }
+        // Key without activating the app, so Esc arrives here
+        let mouse = NSEvent.mouseLocation
+        (panels.first { $0.frame.contains(mouse) } ?? panels.first)?.makeKey()
 
         NSCursor.crosshair.push()
         logger.info("Region selection started")
@@ -56,6 +61,11 @@ final class RegionSelectionWindow {
         }
         panels.removeAll()
     }
+}
+
+/// Borderless panels refuse key status by default, which would swallow Esc.
+private final class KeyablePanel: NSPanel {
+    override var canBecomeKey: Bool { true }
 }
 
 // MARK: - NSScreen displayID helper
@@ -77,6 +87,7 @@ private final class RegionSelectionView: NSView {
     private var dragOrigin: NSPoint?
     private var currentRect: NSRect?
     private let dashedLayer = CAShapeLayer()
+    private let hint = NSHostingView(rootView: RegionSelectionHint())
 
     init(screen: NSScreen, onSelection: @escaping (CGRect) -> Void, onCancel: @escaping () -> Void) {
         self.screen = screen
@@ -85,7 +96,13 @@ private final class RegionSelectionView: NSView {
         super.init(frame: screen.frame)
         wantsLayer = true
         setupDashedLayer()
+        hint.frame.size = hint.fittingSize
+        hint.frame.origin = NSPoint(x: bounds.midX - hint.frame.width / 2, y: bounds.midY)
+        addSubview(hint)
     }
+
+    // The hint must not take clicks meant for the selection
+    override func hitTest(_ point: NSPoint) -> NSView? { self }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
@@ -107,6 +124,7 @@ private final class RegionSelectionView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        hint.isHidden = true
         dragOrigin = convert(event.locationInWindow, from: nil)
     }
 
@@ -128,6 +146,7 @@ private final class RegionSelectionView: NSView {
             dragOrigin = nil
             currentRect = nil
             dashedLayer.path = nil
+            hint.isHidden = false
             return
         }
 
@@ -145,5 +164,17 @@ private final class RegionSelectionView: NSView {
     private func updateDashedLayer(_ rect: NSRect) {
         let path = CGPath(rect: rect, transform: nil)
         dashedLayer.path = path
+    }
+}
+
+private struct RegionSelectionHint: View {
+    var body: some View {
+        Text("Drag to choose an area. Esc to cancel.")
+            .font(.title3)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(.black.opacity(0.6), in: .capsule)
+            .fixedSize()
     }
 }

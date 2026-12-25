@@ -141,13 +141,10 @@ extension EditDecisionList {
         }
     }
 
+    /// Whether an export would differ from the recording. The thumbnail does not change the video.
     var hasEdits: Bool {
-        trimStartMs > 0
-        || trimEndMs > 0
-        || !cuts.isEmpty
-        || !stitchVideoIDs.isEmpty
-        || speedMultiplier != 1.0
-        || thumbnailTimeMs != 500
-        || !blurRegions.isEmpty
+        !ExportService.isExportUnmodified(
+            snapshot: EDLSnapshot(from: self), durationMs: video?.durationMs ?? trimEndMs
+        )
     }
 }

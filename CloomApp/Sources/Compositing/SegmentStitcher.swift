@@ -29,14 +29,7 @@ actor SegmentStitcher {
     ) async throws {
         guard !segments.isEmpty else { throw StitchError.noSegments }
 
-        // Always clean up temp segment files, even on failure
-        defer {
-            for segmentURL in segments {
-                try? FileManager.default.removeItem(at: segmentURL)
-            }
-        }
-
-        if segments.count == 1 {
+        if segments.count == 1, effectiveDurations.first ?? nil == nil {
             try await mixdownAudio(inputURL: segments[0], to: outputURL)
             progress(1.0)
             return
@@ -107,6 +100,8 @@ actor SegmentStitcher {
         let videoFmtHint = metadata.first?.videoFormatHint
         try await passthroughExport(asset: composition, audioMix: nil, to: outputURL, videoFormatHint: videoFmtHint)
         progress(1.0)
+        // Only now: on failure the segments are the user's only copy
+        for url in segments { try? FileManager.default.removeItem(at: url) }
         logger.info("Stitched \(segments.count) segments → \(outputURL.lastPathComponent)")
     }
 

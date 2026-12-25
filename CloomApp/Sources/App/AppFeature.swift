@@ -1,4 +1,5 @@
 import Foundation
+import KeyboardShortcuts
 
 // MARK: - Feature Category
 
@@ -28,9 +29,23 @@ struct AppFeature: Identifiable, Equatable {
     let id: String
     let name: String
     let description: String
-    let shortcut: String?
+    let shortcut: Shortcut?
     let systemImage: String
     let category: AppFeatureCategory
+
+    enum Shortcut: Equatable {
+        /// The user can change it in Settings, so it is looked up when shown.
+        case global(KeyboardShortcuts.Name)
+        case fixed(String)
+    }
+
+    @MainActor var shortcutLabel: String? {
+        switch shortcut {
+        case .global(let name): name.displayString
+        case .fixed(let label): label
+        case nil: nil
+        }
+    }
 }
 
 // MARK: - Feature Directory
@@ -42,7 +57,7 @@ extension AppFeature {
             id: "fullscreen-recording",
             name: "Full Screen Recording",
             description: "Record your entire display with system and microphone audio.",
-            shortcut: "\u{21E7}\u{2318}R",
+            shortcut: .global(.toggleRecording),
             systemImage: "rectangle.inset.filled",
             category: .recording
         ),
@@ -74,7 +89,7 @@ extension AppFeature {
             id: "pause-resume",
             name: "Pause / Resume",
             description: "Pause and resume recording without creating separate clips.",
-            shortcut: "\u{21E7}\u{2318}P",
+            shortcut: .global(.togglePause),
             systemImage: "pause.circle",
             category: .recording
         ),
@@ -84,6 +99,14 @@ extension AppFeature {
             description: "Rewind to any point during recording and re-record from there.",
             shortcut: nil,
             systemImage: "arrow.counterclockwise",
+            category: .recording
+        ),
+        AppFeature(
+            id: "recording-recovery",
+            name: "Recover Recordings",
+            description: "If Cloom or your Mac stops during a recording, get it back at the next launch.",
+            shortcut: nil,
+            systemImage: "arrow.clockwise.circle",
             category: .recording
         ),
         AppFeature(
@@ -122,7 +145,7 @@ extension AppFeature {
             id: "teleprompter",
             name: "Teleprompter",
             description: "Floating script overlay with auto-scroll for reading while recording.",
-            shortcut: "\u{21E7}\u{2318}T",
+            shortcut: .global(.toggleTeleprompterScroll),
             systemImage: "scroll",
             category: .recording
         ),
@@ -156,7 +179,7 @@ extension AppFeature {
             id: "cut-segments",
             name: "Cut Segments",
             description: "Mark in/out points to remove unwanted sections.",
-            shortcut: "I / O",
+            shortcut: .fixed("I / O"),
             systemImage: "scissors",
             category: .editing
         ),
@@ -180,7 +203,7 @@ extension AppFeature {
             id: "undo-redo",
             name: "Undo / Redo",
             description: "Full undo/redo stack for all editing operations.",
-            shortcut: "\u{2318}Z / \u{21E7}\u{2318}Z",
+            shortcut: .fixed("\u{2318}Z / \u{21E7}\u{2318}Z"),
             systemImage: "arrow.uturn.backward",
             category: .editing
         ),
@@ -188,15 +211,23 @@ extension AppFeature {
             id: "shuttle-playback",
             name: "Shuttle Playback",
             description: "J/K/L shuttle controls for fast forward and reverse playback.",
-            shortcut: "J / K / L",
+            shortcut: .fixed("J / K / L"),
             systemImage: "forward",
+            category: .editing
+        ),
+        AppFeature(
+            id: "timeline-zoom",
+            name: "Timeline Zoom",
+            description: "Zoom in up to 16x to place cuts and trims precisely.",
+            shortcut: nil,
+            systemImage: "plus.magnifyingglass",
             category: .editing
         ),
         AppFeature(
             id: "bookmarks",
             name: "Bookmarks",
             description: "Mark important moments in the timeline for quick navigation.",
-            shortcut: "B",
+            shortcut: .fixed("B"),
             systemImage: "bookmark",
             category: .editing
         ),
@@ -346,7 +377,7 @@ extension AppFeature {
             id: "open-library",
             name: "Video Library",
             description: "Browse, search, and organize all your recordings.",
-            shortcut: "\u{2318}L",
+            shortcut: .fixed("\u{2318}L"),
             systemImage: "rectangle.stack",
             category: .library
         ),

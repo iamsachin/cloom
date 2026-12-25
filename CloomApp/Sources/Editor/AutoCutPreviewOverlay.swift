@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Shows preview highlights on the timeline for auto-cut ranges (silences/fillers).
-/// Selected ranges fill orange; deselected ranges show a dashed outline only,
+/// Selected ranges fill red; deselected ranges show a dashed outline only,
 /// signalling they will be excluded when the user hits Apply.
 struct AutoCutPreviewOverlay: View {
     let editorState: EditorState
@@ -19,10 +19,10 @@ struct AutoCutPreviewOverlay: View {
                 let w = (endFrac - startFrac) * timelineWidth
 
                 Rectangle()
-                    .fill(isSelected ? Color.orange.opacity(0.25) : Color.clear)
+                    .fill(isSelected ? Color.timelineCut.opacity(0.25) : Color.clear)
                     .overlay {
                         Rectangle()
-                            .strokeBorder(Color.orange, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                            .strokeBorder(Color.timelineCut, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     }
                     .frame(width: max(w, 2), height: height)
                     .offset(x: x)

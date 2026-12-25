@@ -46,7 +46,6 @@ private struct FeatureCategorySection: View {
 
 private struct FeatureCardView: View {
     let feature: AppFeature
-    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -63,7 +62,7 @@ private struct FeatureCardView: View {
 
                     Spacer()
 
-                    if let shortcut = feature.shortcut {
+                    if let shortcut = feature.shortcutLabel {
                         ShortcutBadge(shortcut: shortcut)
                     }
                 }
@@ -77,14 +76,6 @@ private struct FeatureCardView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
-        .shadow(
-            color: isHovered ? .cardShadowHover : .cardShadow,
-            radius: isHovered ? 4 : 2,
-            y: isHovered ? 2 : 1
-        )
-        .brightness(isHovered ? 0.02 : 0)
-        .animation(.easeOut(duration: 0.15), value: isHovered)
-        .onHover { hovering in isHovered = hovering }
     }
 }
 

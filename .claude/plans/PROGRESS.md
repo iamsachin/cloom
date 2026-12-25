@@ -1152,3 +1152,22 @@ User feedback: "the onboarding was a bit unclear, i literally was expecting a Da
 - [x] Task 267 — Welcome notification: after onboarding dismisses, `NotificationService.post` is scheduled 3s later with "Cloom is ready — click the Cloom icon in your menu bar to start a recording." Safety net in case the user closes the hint window before clicking the menu bar icon.
 - [x] Task 268 — Tests: `MenuBarHintTests` covers the new UserDefaults key existence, default value, and persistence round-trip.
 
+---
+
+## Phase 50: UX Proposals
+**Status:** Complete
+
+All 19 proposals and 10 smaller fixes from `design/ux-proposals.html`, picked by the user, plus a working Stitch.
+
+- [x] Task 269 — Design docs: `design/design-system.html` (tokens and components in use) and `design/ux-proposals.html`
+- [x] Task 270 — Packages updated (Swift and Rust)
+- [x] Task 271 — One export path: `ExportClip`, `ExportService`, `FrameCompositor`, `ExportJob`, `ExportStatusView`; blur, cuts, speed, stitch and social ratio in every export
+- [x] Task 272 — Working Stitch: clips with their own edits, total length, Play Result
+- [x] Task 273 — Recording safety: save on failure, ask before quitting, recovery at launch, `AudioTrackWriter`
+- [x] Task 274 — Recording bars: Stop first, Effects menu, mic name and level, More menu
+- [x] Task 275 — Editor: one side panel, Clean Up menu, file menu, timeline zoom and colours, one undo per drag
+- [x] Task 276 — Library: Record button, empty states, card details, hover menu, Trash, missing files
+- [x] Task 277 — Settings by task (7 tabs), camera picker, About window
+- [x] Task 278 — Ten smaller fixes (a to j)
+- [x] Task 279 — Tests: `EditedExportTests`, `EDLUndoTests`, `RecordingSafetyTests`; 360 Swift and 54 Rust tests pass
+- [ ] Task 280 — Check by hand: Google sign-in and Drive upload, a Sparkle update, transcription with a real key, a recording with microphone, system sound and camera

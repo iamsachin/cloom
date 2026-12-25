@@ -1,6 +1,5 @@
 import Foundation
 import SwiftData
-import AppKit
 import os.log
 
 private let logger = Logger(subsystem: "com.cloom.app", category: "DriveUploadManager")
@@ -69,26 +68,16 @@ final class DriveUploadManager {
                             }
                         }
                     )
-
-                    let shareLink = try await uploadService.createShareLink(
-                        fileId: result.fileId, accessToken: accessToken
+                    _ = try await finishUpload(
+                        fileId: result.fileId, accessToken: accessToken, videoRecord: videoRecord, context: context
                     )
-
-                    videoRecord.driveFileId = result.fileId
-                    videoRecord.shareUrl = shareLink
-                    videoRecord.uploadStatus = UploadStatus.uploaded.rawValue
-                    videoRecord.uploadedAt = .now
-                    try? context.save()
-
-                    PendingUploadStore.remove(videoID: upload.videoID)
-                    activeUploads.removeValue(forKey: upload.videoID)
                     logger.info("Resumed upload complete for \(upload.videoID)")
                 } catch {
-                    videoRecord.uploadStatus = UploadStatus.failed.rawValue
-                    try? context.save()
-                    PendingUploadStore.remove(videoID: upload.videoID)
-                    activeUploads.removeValue(forKey: upload.videoID)
+                    endUpload(of: videoRecord, context: context, status: .failed)
                     logger.error("Resumed upload failed for \(upload.videoID): \(error)")
+                }
+                if upload.filePath.hasPrefix(FileManager.default.temporaryDirectory.path) {
+                    try? FileManager.default.removeItem(atPath: upload.filePath)
                 }
             }
         }
@@ -96,63 +85,21 @@ final class DriveUploadManager {
 
     // MARK: - Upload
 
-    /// Upload the raw recording file to Google Drive.
-    func uploadVideo(videoRecord: VideoRecord, modelContext: ModelContext) async {
-        await performUpload(
-            filePath: videoRecord.filePath,
-            cleanupAfter: false,
-            videoRecord: videoRecord,
-            modelContext: modelContext
-        )
-    }
-
-    /// Upload an exported (processed) file to Google Drive, then delete the temp file.
-    func uploadExportedFile(filePath: String, videoRecord: VideoRecord, modelContext: ModelContext) async {
-        await performUpload(
-            filePath: filePath,
-            cleanupAfter: true,
-            videoRecord: videoRecord,
-            modelContext: modelContext
-        )
-    }
-
-    // MARK: - Shared Upload Logic
-
-    private func performUpload(
-        filePath: String,
-        cleanupAfter: Bool,
-        videoRecord: VideoRecord,
-        modelContext: ModelContext
-    ) async {
+    /// Uploads a rendered file and returns its public link. If the video is on Drive already, the old
+    /// file is deleted only once the new one is up, so a failed upload leaves the old link working.
+    func upload(filePath: String, videoRecord: VideoRecord, context: ModelContext) async throws -> String {
         let videoID = videoRecord.id
-
-        guard !isUploading(videoID) else {
-            logger.warning("Upload already in progress for \(videoID)")
-            return
-        }
-
+        guard !isUploading(videoID) else { throw DriveUploadService.UploadError.alreadyUploading }
         guard let accessToken = await GoogleAuthService.shared.refreshTokenIfNeeded() else {
-            videoRecord.uploadStatus = UploadStatus.failed.rawValue
-            do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-            logger.error("No access token available for upload")
-            return
+            throw DriveUploadService.UploadError.notAuthenticated
         }
 
-        defer {
-            if cleanupAfter {
-                try? FileManager.default.removeItem(atPath: filePath)
-                logger.debug("Cleaned up temp file: \(filePath)")
-            }
-        }
-
-        // Mark as uploading
         videoRecord.uploadStatus = UploadStatus.uploading.rawValue
-        do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
+        save(context)
         activeUploads[videoID] = 0
 
         do {
             let title = videoRecord.title + ".mp4"
-
             let result = try await uploadService.upload(
                 filePath: filePath,
                 title: title,
@@ -160,6 +107,8 @@ final class DriveUploadManager {
                 accessToken: accessToken,
                 progress: { [weak self] fraction in
                     Task { @MainActor in
+                        // A late report must not bring back an upload that has ended
+                        guard self?.activeUploads[videoID] != nil else { return }
                         self?.activeUploads[videoID] = fraction
                     }
                 },
@@ -174,52 +123,71 @@ final class DriveUploadManager {
                     ))
                 }
             )
-
-            // Create share link
-            let shareLink = try await uploadService.createShareLink(
-                fileId: result.fileId,
-                accessToken: accessToken
+            let link = try await finishUpload(
+                fileId: result.fileId, accessToken: accessToken, videoRecord: videoRecord, context: context
             )
-
-            // Persist success
-            videoRecord.driveFileId = result.fileId
-            videoRecord.shareUrl = shareLink
-            videoRecord.uploadStatus = UploadStatus.uploaded.rawValue
-            videoRecord.uploadedAt = .now
-            do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-
-            activeUploads.removeValue(forKey: videoID)
-            PendingUploadStore.remove(videoID: videoID)
-
-            // Copy to clipboard
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(shareLink, forType: .string)
-
-            logger.info("Upload complete for \(videoID): \(shareLink)")
+            logger.info("Upload complete for \(videoID)")
+            return link
         } catch {
-            videoRecord.uploadStatus = UploadStatus.failed.rawValue
-            do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-            activeUploads.removeValue(forKey: videoID)
-            PendingUploadStore.remove(videoID: videoID)
-            logger.error("Upload failed for \(videoID): \(error.localizedDescription)")
+            endUpload(of: videoRecord, context: context, status: Task.isCancelled ? nil : .failed)
+            logger.error("Upload ended for \(videoID): \(error.localizedDescription)")
+            throw error
         }
     }
 
-    // MARK: - Re-upload
-
-    func reuploadVideo(videoRecord: VideoRecord, modelContext: ModelContext) async {
-        if let oldFileId = videoRecord.driveFileId,
-           let token = await GoogleAuthService.shared.refreshTokenIfNeeded() {
-            try? await uploadService.deleteFile(fileId: oldFileId, accessToken: token)
+    private func finishUpload(
+        fileId: String, accessToken: String, videoRecord: VideoRecord, context: ModelContext
+    ) async throws -> String {
+        let link: String
+        do {
+            link = try await uploadService.createShareLink(fileId: fileId, accessToken: accessToken)
+        } catch {
+            try? await uploadService.deleteFile(fileId: fileId, accessToken: accessToken)
+            throw error
         }
 
-        // Reset cloud fields
+        let replacedFileId = videoRecord.driveFileId
+        videoRecord.driveFileId = fileId
+        videoRecord.shareUrl = link
+        videoRecord.uploadedAt = .now
+        endUpload(of: videoRecord, context: context, status: .uploaded)
+
+        if let replacedFileId, replacedFileId != fileId {
+            do {
+                try await uploadService.deleteFile(fileId: replacedFileId, accessToken: accessToken)
+            } catch {
+                logger.error("The replaced file is still on Drive: \(error)")
+            }
+        }
+        return link
+    }
+
+    private func endUpload(of videoRecord: VideoRecord, context: ModelContext, status: UploadStatus?) {
+        // While an earlier upload is still on Drive, its link keeps working
+        let current = videoRecord.driveFileId == nil ? status : .uploaded
+        videoRecord.uploadStatus = current?.rawValue
+        save(context)
+        activeUploads.removeValue(forKey: videoRecord.id)
+        PendingUploadStore.remove(videoID: videoRecord.id)
+    }
+
+    // MARK: - Delete
+
+    /// The link is forgotten only if the file is really gone from Drive.
+    func deleteFromDrive(videoRecord: VideoRecord, context: ModelContext) async throws {
+        guard let fileId = videoRecord.driveFileId else { return }
+        guard let accessToken = await GoogleAuthService.shared.refreshTokenIfNeeded() else {
+            throw DriveUploadService.UploadError.notAuthenticated
+        }
+        try await uploadService.deleteFile(fileId: fileId, accessToken: accessToken)
         videoRecord.driveFileId = nil
         videoRecord.shareUrl = nil
         videoRecord.uploadStatus = nil
         videoRecord.uploadedAt = nil
-        do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
+        save(context)
+    }
 
-        await uploadVideo(videoRecord: videoRecord, modelContext: modelContext)
+    private func save(_ context: ModelContext) {
+        do { try context.save() } catch { logger.error("Failed to save: \(error)") }
     }
 }

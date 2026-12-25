@@ -13,175 +13,270 @@ cloom/
 ├── CloomApp/                           # Swift macOS app
 │   ├── Sources/
 │   │   ├── AI/
-│   │   │   ├── AIOrchestrator.swift           # actor: transcribe → fillers → LLM → silence → persist
-│   │   │   ├── AIProcessingTracker.swift      # Loading spinner state for library cards
-│   │   │   ├── AudioExtractor.swift           # Extract audio track from MP4
-│   │   │   └── KeychainService.swift          # API key storage (file-based ~/Library/Application Support/Cloom/)
+│   │   │   ├── AIOrchestrator.swift                       # actor: transcribe → fillers → LLM → silence → persist
+│   │   │   ├── AIProcessingTracker.swift                  # Loading spinner state for library cards
+│   │   │   ├── AudioExtractor.swift                       # Extract audio track from MP4; hasSound() skips silent recordings
+│   │   │   ├── KeychainService.swift                      # API key storage (file-based ~/Library/Application Support/Cloom/)
+│   │   │   └── TranscriptPersistenceService.swift         # Saves transcripts to SwiftData
 │   │   ├── Annotations/
-│   │   │   ├── AnnotationCanvasRenderer.swift # All drawing code (extracted from CanvasView)
-│   │   │   ├── AnnotationCanvasView.swift     # SwiftUI Canvas with mouse/pressure tracking
-│   │   │   ├── AnnotationCanvasWindow.swift   # Transparent NSPanel overlay for drawing
-│   │   │   ├── AnnotationInputHandler.swift   # Mouse events, eraser (extracted from CanvasView)
-│   │   │   ├── AnnotationModels.swift         # AnnotationTool, StrokePoint, StrokeColor, AnnotationStroke, ClickRipple, SpotlightState
-│   │   │   ├── AnnotationRenderer.swift       # Burns annotations as CIImage into video frames
-│   │   │   ├── AnnotationStore.swift          # @Observable store for real-time stroke editing
-│   │   │   ├── AnnotationToolbarContentView.swift  # SwiftUI toolbar content
-│   │   │   ├── AnnotationToolbarPanel.swift   # NSPanel for tool/color/width controls
-│   │   │   ├── ClickEmphasisMonitor.swift     # CGEvent tap for click ripple effects
-│   │   │   ├── CursorSpotlightMonitor.swift   # Cursor position tracking for spotlight
-│   │   │   ├── KeystrokeMonitor.swift         # NSEvent monitors for keystroke visualization
-│   │   │   └── KeystrokeOverlayWindow.swift   # Floating NSPanel showing recent keystrokes
+│   │   │   ├── AnnotationCanvasRenderer.swift             # All drawing code (extracted from CanvasView)
+│   │   │   ├── AnnotationCanvasView.swift                 # SwiftUI Canvas with mouse/pressure tracking
+│   │   │   ├── AnnotationCanvasWindow.swift               # Transparent NSPanel overlay for drawing
+│   │   │   ├── AnnotationInputHandler.swift               # Mouse events, eraser (extracted from CanvasView)
+│   │   │   ├── AnnotationModels.swift                     # AnnotationTool, StrokePoint, StrokeColor, AnnotationStroke, ClickRipple, SpotlightState
+│   │   │   ├── AnnotationRenderer.swift                   # Burns annotations as CIImage into video frames
+│   │   │   ├── AnnotationStore.swift                      # @Observable store for real-time stroke editing
+│   │   │   ├── AnnotationToolbarContentView.swift         # SwiftUI toolbar content
+│   │   │   ├── AnnotationToolbarPanel.swift               # NSPanel for tool/color/width controls
+│   │   │   ├── ClickEmphasisMonitor.swift                 # CGEvent tap for click ripple effects
+│   │   │   ├── CursorSpotlightMonitor.swift               # Cursor position tracking for spotlight
+│   │   │   ├── KeystrokeMonitor.swift                     # NSEvent monitors for keystroke visualization
+│   │   │   ├── KeystrokeOverlayWindow.swift               # Floating NSPanel showing recent keystrokes
+│   │   │   └── ZoomClickMonitor.swift                     # Zoom on click during recording
 │   │   ├── App/
-│   │   │   ├── CloomApp.swift                 # @main, MenuBarExtra, single Window scene
-│   │   │   ├── AppState.swift                 # @MainActor global state, cleanup, disk monitoring
-│   │   │   ├── HotkeyNames.swift               # KeyboardShortcuts.Name extensions (.toggleRecording, .togglePause)
-│   │   │   ├── MainWindowView.swift           # Single-window root: NavigationSplitView + mode switch
-│   │   │   ├── NavigationState.swift          # @Observable navigation state (library/editor mode, view style)
-│   │   │   ├── PermissionChecker.swift        # TCC permission detection + request
-│   │   │   ├── OnboardingView.swift           # Permission setup flow with live status
-│   │   │   ├── SparkleUpdater.swift           # Sparkle auto-update wrapper (SPUStandardUpdaterController)
-│   │   │   └── Theme.swift                    # Dark mode semantic colors
+│   │   │   ├── AboutView.swift                            # About window: version, links, Check for Updates
+│   │   │   ├── AppFeature.swift                           # Feature list with live shortcuts for the Features window
+│   │   │   ├── AppState.swift                             # @MainActor global state, crash recovery at launch, disk monitoring
+│   │   │   ├── CloomApp.swift                             # @main, MenuBarExtra, windows (library, About, Features, onboarding), quit check while recording
+│   │   │   ├── FeaturesView.swift                         # In-app feature directory
+│   │   │   ├── HotkeyNames.swift                          # KeyboardShortcuts.Name extensions (.toggleRecording, .togglePause)
+│   │   │   ├── LibraryWindow.swift                        # Opens the library from code without a SwiftUI environment
+│   │   │   ├── MainWindowView.swift                       # Single-window root: NavigationSplitView + mode switch
+│   │   │   ├── MenuBarHintView.swift                      # Second onboarding step: where the menu bar icon is
+│   │   │   ├── NavigationState.swift                      # @Observable navigation state (library/editor mode, view style)
+│   │   │   ├── OnboardingView.swift                       # Permission setup flow with live status
+│   │   │   ├── PermissionChecker.swift                    # TCC permission detection + request
+│   │   │   ├── SparkleUpdater.swift                       # Sparkle auto-update wrapper (SPUStandardUpdaterController)
+│   │   │   └── Theme.swift                                # Semantic colours, incl. timelineCut / timelineTrim / timelineBlur
 │   │   ├── Bridge/
-│   │   │   ├── Cloom-Bridging-Header.h        # Bridging header for UniFFI modulemap
-│   │   │   └── Generated/                     # UniFFI auto-generated (gitignored)
-│   │   │       ├── cloom_core.swift
-│   │   │       ├── cloom_coreFFI.h
-│   │   │       └── cloom_coreFFI.modulemap
-│   │   ├── Cloud/
-│   │   │   ├── DriveUploadManager.swift         # @Observable @MainActor upload coordinator
-│   │   │   ├── DriveUploadService.swift         # actor: resumable upload to Google Drive v3
-│   │   │   ├── GoogleAuthConfig.swift           # OAuth config (reads from Secrets.googleClientID)
-│   │   │   ├── GoogleAuthService.swift          # @Observable @MainActor OAuth singleton
-│   │   │   ├── Secrets.swift                    # GITIGNORED — real OAuth Client ID
-│   │   │   └── Secrets.swift.example              # Template for contributors to copy (non-compilable extension)
+│   │   │   ├── Cloom-Bridging-Header.h                   # Bridging header for UniFFI modulemap
+│   │   │   └── Generated/                                # UniFFI auto-generated (gitignored)
 │   │   ├── Capture/
-│   │   │   ├── BubbleContentView.swift        # NSView for webcam bubble click/drag (extracted from WebcamBubbleWindow)
-│   │   │   ├── BubbleLayerBuilder.swift       # Panel creation, emoji frame, rebuild (extracted from WebcamBubbleWindow)
-│   │   │   ├── CameraService.swift            # AVCaptureSession wrapper, frame callback
-│   │   │   ├── CaptureMode.swift              # enum: fullScreen, window, region
-│   │   │   ├── ContentPicker.swift            # SCContentSharingPicker wrapper
-│   │   │   ├── EmojiFrameRenderer.swift       # Shared sticker positioning + CGImage rendering
-│   │   │   ├── MicGainProcessor.swift         # Mic sensitivity/gain applied to mic samples
-│   │   │   ├── PersonSegmenter.swift          # VNGeneratePersonSegmentationRequest blur (throttled to every 5th frame)
-│   │   │   ├── RegionSelectionWindow.swift    # Rubber-band NSPanel for region selection
-│   │   │   ├── ScreenCapturePermission.swift  # TCC permission check
-│   │   │   ├── ScreenCaptureService.swift     # SCStreamOutput per-frame pipeline + audio (OSAllocatedUnfairLock)
-│   │   │   ├── ScreenCaptureService+Configuration.swift  # Filter builder, stream config, CaptureError
-│   │   │   ├── ScreenCaptureService+StreamOutput.swift   # SCStreamOutput/Delegate implementations
-│   │   │   ├── WebcamBubbleWindow.swift       # Circular/shaped draggable NSPanel
-│   │   │   ├── WebcamFrame.swift              # Emoji frame decorations (geometric/tropical/celebration)
-│   │   │   ├── WebcamImageAdjustments.swift   # CIColorControls + CIHighlightShadowAdjust + CITemperatureAndTint
-│   │   │   └── WebcamShape.swift              # enum: circle, roundedRect, pill
+│   │   │   ├── BubbleContentView.swift                    # NSView for webcam bubble click/drag (extracted from WebcamBubbleWindow)
+│   │   │   ├── BubbleLayerBuilder.swift                   # Panel creation, emoji frame, rebuild (extracted from WebcamBubbleWindow)
+│   │   │   ├── CameraService.swift                        # AVCaptureSession wrapper, frame callback
+│   │   │   ├── CaptureMode.swift                          # enum: fullScreen, window, region
+│   │   │   ├── ContentPicker.swift                        # SCContentSharingPicker wrapper
+│   │   │   ├── EmojiFrameRenderer.swift                   # Shared sticker positioning + CGImage rendering
+│   │   │   ├── MicGainProcessor.swift                     # Mic sensitivity/gain applied to mic samples
+│   │   │   ├── PersonSegmenter.swift                      # VNGeneratePersonSegmentationRequest blur (throttled to every 5th frame)
+│   │   │   ├── RegionSelectionWindow.swift                # Rubber-band NSPanel for region selection
+│   │   │   ├── ScreenCapturePermission.swift              # TCC permission check
+│   │   │   ├── ScreenCaptureService+Configuration.swift   # Filter builder, stream config, CaptureError
+│   │   │   ├── ScreenCaptureService+StreamOutput.swift    # SCStreamOutput/Delegate implementations
+│   │   │   ├── ScreenCaptureService.swift                 # SCStreamOutput per-frame pipeline + audio (OSAllocatedUnfairLock)
+│   │   │   ├── WebcamBubbleWindow.swift                   # Circular/shaped draggable NSPanel
+│   │   │   ├── WebcamFrame.swift                          # Emoji frame decorations (geometric/tropical/celebration)
+│   │   │   ├── WebcamImageAdjustments.swift               # CIColorControls + CIHighlightShadowAdjust + CITemperatureAndTint
+│   │   │   └── WebcamShape.swift                          # enum: circle, roundedRect, pill
+│   │   ├── Cloud/
+│   │   │   ├── DriveUploadManager.swift                   # @Observable @MainActor upload coordinator
+│   │   │   ├── DriveUploadService.swift                   # actor: resumable upload to Google Drive v3
+│   │   │   ├── GoogleAuthConfig.swift                     # OAuth config (reads from Secrets.googleClientID)
+│   │   │   ├── GoogleAuthService.swift                    # @Observable @MainActor OAuth singleton
+│   │   │   ├── PendingUploadStore.swift                   # Uploads to resume after a restart
+│   │   │   ├── Secrets.swift                              # GITIGNORED — real OAuth Client ID
+│   │   │   └── Secrets.swift.example                      # Template for contributors to copy (non-compilable extension)
 │   │   ├── Compositing/
-│   │   │   ├── ExportProgressWindow.swift     # Export/stitch progress modal
-│   │   │   ├── SegmentStitcher.swift          # AVMutableComposition segment concatenation + audio mixdown
-│   │   │   ├── VideoWriter.swift              # actor: AVAssetWriter, HEVC, dual audio inputs
-│   │   │   ├── WebcamCompositor.swift         # Real-time CIContext circular overlay, Metal-backed
-│   │   │   ├── WebcamCompositor+EmojiFrame.swift  # Emoji frame rendering + cache
-│   │   │   └── WebcamCompositor+ShapeMask.swift   # Shape mask generation + cache
+│   │   │   ├── AudioTrackWriter.swift                     # One audio track without gaps, one format (48 kHz stereo)
+│   │   │   ├── ExportProgressWindow.swift                 # Export/stitch progress modal
+│   │   │   ├── SegmentStitcher.swift                      # Joins pause/resume segments + audio mixdown
+│   │   │   ├── VideoWriter.swift                          # actor: AVAssetWriter, HEVC, dual audio, readable after a crash (fragments)
+│   │   │   ├── WebcamCompositor+EmojiFrame.swift          # Emoji frame rendering + cache
+│   │   │   ├── WebcamCompositor+ShapeMask.swift           # Shape mask generation + cache
+│   │   │   └── WebcamCompositor.swift                     # Real-time CIContext circular overlay, Metal-backed
 │   │   ├── Data/
-│   │   │   ├── BookmarkModel.swift            # @Model BookmarkRecord (timestamped bookmarks)
-│   │   │   ├── ChapterModel.swift             # @Model ChapterRecord
-│   │   │   ├── CommentModel.swift             # @Model VideoComment (not yet used)
-│   │   │   ├── EditDecisionListModel.swift    # @Model EditDecisionList (trim, cuts, stitch, speed)
-│   │   │   ├── FolderModel.swift              # @Model FolderRecord (hierarchical)
-│   │   │   ├── TagModel.swift                 # @Model TagRecord (color-coded)
-│   │   │   ├── TranscriptModel.swift          # @Model TranscriptRecord + TranscriptWordRecord
-│   │   │   ├── UploadStatus.swift              # Upload status enum (uploading/uploaded/failed)
-│   │   │   ├── VideoModel.swift               # @Model VideoRecord
-│   │   │   └── ViewEventModel.swift           # @Model ViewEvent (not yet used)
+│   │   │   ├── BookmarkModel.swift                        # @Model BookmarkRecord (timestamped bookmarks)
+│   │   │   ├── ChapterModel.swift                         # @Model ChapterRecord
+│   │   │   ├── CommentModel.swift                         # @Model VideoComment (timestamped comments)
+│   │   │   ├── EditDecisionListModel.swift                # @Model EditDecisionList (trim, cuts, stitch, speed)
+│   │   │   ├── FolderModel.swift                          # @Model FolderRecord (hierarchical)
+│   │   │   ├── TagModel.swift                             # @Model TagRecord (color-coded)
+│   │   │   ├── TranscriptModel.swift                      # @Model TranscriptRecord + TranscriptWordRecord
+│   │   │   ├── UploadStatus.swift                         # Upload status enum (uploading/uploaded/failed)
+│   │   │   ├── VideoModel.swift                           # @Model VideoRecord
+│   │   │   └── ViewEventModel.swift                       # @Model ViewEvent (not yet used)
 │   │   ├── Editor/
-│   │   │   ├── BookmarksPanelView.swift       # Bookmark list sidebar (add/edit/delete, seek on click)
-│   │   │   ├── CaptionOverlayView.swift       # Karaoke word-by-word highlight
-│   │   │   ├── ChapterNavigationView.swift    # Popover + timeline markers
-│   │   │   ├── CutRegionOverlay.swift         # Red hatched cut regions
-│   │   │   ├── EditorCompositionBuilder.swift # EDL → AVMutableComposition (multi-track audio)
-│   │   │   ├── EditorContentView.swift        # Editor in-window view with back navigation
-│   │   │   ├── EditorExportView.swift         # Export + Upload to Drive sheet (quality, subtitles, brightness/contrast, passthrough)
-│   │   │   ├── EditorInfoPanel.swift          # Info sidebar (title, summary, metadata)
-│   │   │   ├── EditorState.swift              # @Observable @MainActor editing state
-│   │   │   ├── EditorState+Bookmarks.swift    # Bookmark CRUD extension
-│   │   │   ├── EditorToolbarView.swift        # Playback/cut/chapter/export controls
-│   │   │   ├── HoverButtonStyle.swift         # Subtle hover background for icon-only toolbar buttons
-│   │   │   ├── ExportWriter.swift             # AVAssetReader/Writer + tx3g subtitle embedding (remux + re-encode)
-│   │   │   ├── ExportService.swift              # MP4 export logic (extracted from EditorExportView)
-│   │   │   ├── ExportWriter+Subtitles.swift    # tx3g subtitle track embedding extension
-│   │   │   ├── SocialAspectRatio.swift        # Aspect ratio presets (16:9, 9:16, 1:1, 4:5), BackgroundFillStyle, ReframeConfig, cropRect math
-│   │   │   ├── ReframeCompositor.swift        # Per-frame CIImage reframe via AVMutableVideoComposition + preview rendering
-│   │   │   ├── ReframePresetPicker.swift      # SwiftUI preset picker + live preview + draggable focus point
-│   │   │   ├── SpeedControlView.swift         # 0.25x–4x popover
-│   │   │   ├── StitchPanelView.swift          # Multi-clip drag-to-reorder
-│   │   │   ├── SubtitleExportService.swift    # EDL-aware subtitle phrase building + timing
-│   │   │   ├── ThumbnailPickerView.swift      # Frame selection + "Use Current Frame"
-│   │   │   ├── ThumbnailStripGenerator.swift  # Preview strip for timeline
-│   │   │   ├── TimelineView.swift             # EditorTimelineView (waveform + thumbnails + playhead + bookmarks)
-│   │   │   ├── TranscriptPanelView.swift      # Right sidebar, click-to-seek, auto-scroll
-│   │   │   ├── TrimHandlesView.swift          # Yellow drag handles + grayed overlay
-│   │   │   ├── VideoPreviewView.swift         # AVPlayer + PiP/fullscreen coordinator
-│   │   │   └── WaveformGenerator.swift        # Audio waveform peaks
+│   │   │   ├── AutoCutPreviewOverlay.swift                # Suggested cuts on the timeline
+│   │   │   ├── AutoCutToolbarView.swift                   # Toolbar while choosing silences or fillers to cut
+│   │   │   ├── BlurRegionCompositor.swift                 # Gaussian, pixelate, black box per frame
+│   │   │   ├── BlurRegionControlsView.swift               # Blur panel: list, style, times
+│   │   │   ├── BlurRegionOverlayView.swift                # Draw and move blur regions on the video
+│   │   │   ├── BookmarksPanelView.swift                   # Bookmark list sidebar (add/edit/delete, seek on click)
+│   │   │   ├── CaptionOverlayView.swift                   # Karaoke word-by-word highlight
+│   │   │   ├── ChapterNavigationView.swift                # Popover + timeline markers
+│   │   │   ├── CommentsPanelView.swift                    # Timestamped comments
+│   │   │   ├── CutRegionOverlay.swift                     # Cut regions on the timeline
+│   │   │   ├── DriveLinkSection.swift                     # Link of a video that is on Drive already
+│   │   │   ├── EDLUndoManager.swift                       # Undo/redo snapshots, grouped per drag
+│   │   │   ├── EditorCompositionBuilder.swift             # Clips with their edits (incl. stitched ones) → AVMutableComposition
+│   │   │   ├── EditorContentView.swift                    # Editor: preview, timeline, toolbar, one side panel
+│   │   │   ├── EditorExportView.swift                     # Share sheet: options, Share, Upload to Drive, Export
+│   │   │   ├── EditorFileMenu.swift                       # Finder, copy path, thumbnail, transcript export
+│   │   │   ├── EditorInfoPanel.swift                      # Info sidebar (title, summary, metadata)
+│   │   │   ├── EditorKeyboardHandler.swift                # J K L, arrows, I O B, Home/End
+│   │   │   ├── EditorSidePanel.swift                      # Transcript / Notes / Blur / Info in one panel
+│   │   │   ├── EditorSnapshots.swift                      # Sendable copies of words, chapters, bookmarks, comments
+│   │   │   ├── EditorState+AutoCut.swift                  # Silence and filler-word preview
+│   │   │   ├── EditorState+Bookmarks.swift                # Bookmark CRUD extension
+│   │   │   ├── EditorState+Comments.swift                 # Comment CRUD
+│   │   │   ├── EditorState+Edits.swift                    # Trim, cut, speed, blur, stitch, undo/redo
+│   │   │   ├── EditorState+Loading.swift                  # Load video, transcript, waveform, thumbnails
+│   │   │   ├── EditorState.swift                          # @Observable @MainActor editing state, playback
+│   │   │   ├── EditorToolbarView.swift                    # Playback, undo, Cut, Clean Up, Speed, Stitch, captions, timeline zoom
+│   │   │   ├── ExportClip.swift                           # One recording with its own edits; an export is a list of these
+│   │   │   ├── ExportJob.swift                            # One export, share or upload with progress, cancel and result
+│   │   │   ├── ExportService.swift                        # One render path for every export: edits, blur, stitched clips, social ratio, subtitles
+│   │   │   ├── ExportStatusView.swift                     # Progress with Cancel, then the result
+│   │   │   ├── ExportWriter+Subtitles.swift               # tx3g subtitle track embedding extension
+│   │   │   ├── ExportWriter.swift                         # AVAssetReader/Writer + tx3g subtitle embedding (remux + re-encode)
+│   │   │   ├── FrameCompositor.swift                      # Draws every exported frame: blur, fit, social crop
+│   │   │   ├── HoverButtonStyle.swift                     # Subtle hover background for icon-only toolbar buttons
+│   │   │   ├── MissingVideoView.swift                     # Shown when the file was moved or deleted
+│   │   │   ├── ReframeCompositor.swift                    # Social crop + background for one frame, preview rendering
+│   │   │   ├── ReframePresetPicker.swift                  # SwiftUI preset picker + live preview + draggable focus point
+│   │   │   ├── SocialAspectRatio.swift                    # Aspect ratio presets (16:9, 9:16, 1:1, 4:5), BackgroundFillStyle, ReframeConfig, cropRect math
+│   │   │   ├── SpeedControlView.swift                     # 0.25x–4x popover
+│   │   │   ├── StitchPanelView.swift                      # Add, order and remove clips, total length, Play Result
+│   │   │   ├── SubtitleExportService.swift                # EDL-aware subtitle phrase building + timing
+│   │   │   ├── ThumbnailPickerView.swift                  # Frame selection + "Use Current Frame"
+│   │   │   ├── ThumbnailStripGenerator.swift              # Preview strip for timeline
+│   │   │   ├── TimelineBackground.swift                   # Thumbnail strip and waveform
+│   │   │   ├── TimelineMarkers.swift                      # Chapters, bookmarks, re-record points
+│   │   │   ├── TimelineOverlays.swift                     # Pending cut, playhead, blur bars
+│   │   │   ├── TimelineView.swift                         # EditorTimelineView: zoomable, scrollable timeline and scrubbing
+│   │   │   ├── TranscriptExportService.swift              # Transcript as Markdown or PDF
+│   │   │   ├── TranscriptPanelView.swift                  # Right sidebar, click-to-seek, auto-scroll
+│   │   │   ├── TranslationLanguage.swift                  # Languages for subtitles and transcripts
+│   │   │   ├── TrimHandlesView.swift                      # Trim handles + greyed-out ends; one drag is one undo step
+│   │   │   ├── VideoPreviewView.swift                     # AVPlayer + PiP/fullscreen coordinator
+│   │   │   └── WaveformGenerator.swift                    # Audio waveform peaks
 │   │   ├── Library/
-│   │   │   ├── BulkTagSheet.swift             # Bulk tag assignment
-│   │   │   ├── FolderPickerSheet.swift        # Move videos to folders
-│   │   │   ├── LibraryContentView.swift       # Detail content: grid/list views, filtering, sorting, search
-│   │   │   ├── LibraryFilterModels.swift      # Sort/filter enums
-│   │   │   ├── LibraryListRowView.swift       # Compact list row with thumbnail, title, duration, date
-│   │   │   ├── LibrarySidebarView.swift       # Folders + tags navigation
-│   │   │   ├── LibraryVideoGrid.swift         # Grid item, context menu, selection badge
-│   │   │   ├── ProcessingCardView.swift       # Post-recording processing placeholder card
-│   │   │   ├── TagEditorView.swift            # 8-preset color picker + CRUD
-│   │   │   └── VideoCardView.swift            # Thumbnail + duration badge + metadata card
+│   │   │   ├── BulkTagSheet.swift                         # Bulk tag assignment
+│   │   │   ├── FolderPickerSheet.swift                    # Move videos to folders
+│   │   │   ├── HoverMenu.swift                            # "…" button with the same menu as a right-click
+│   │   │   ├── HoverPreviewGenerator.swift                # Frames for the hover preview
+│   │   │   ├── LibraryContentView+Actions.swift           # Move to Trash with confirmation, batch export
+│   │   │   ├── LibraryContentView+Filtering.swift         # Search, filters, sort
+│   │   │   ├── LibraryContentView+Toolbar.swift           # View, sort, filter, select, Record
+│   │   │   ├── LibraryContentView.swift                   # Grid and list views, selection, open/missing file
+│   │   │   ├── LibraryEmptyState.swift                    # Why nothing is shown and what to do
+│   │   │   ├── LibraryFilterModels.swift                  # Sort/filter enums
+│   │   │   ├── LibraryListRowView.swift                   # Compact list row with thumbnail, title, duration, date
+│   │   │   ├── LibrarySidebarView+Actions.swift           # Create, rename, move and delete folders and tags
+│   │   │   ├── LibrarySidebarView.swift                   # Folders, tags, drop targets
+│   │   │   ├── LibraryVideoGrid.swift                     # Grid item, context menu, selection badge
+│   │   │   ├── ProcessingCardView.swift                   # Post-recording processing placeholder card
+│   │   │   ├── RecordMenu.swift                           # Full screen, window or display, region
+│   │   │   ├── TagEditorView.swift                        # 8-preset color picker + CRUD
+│   │   │   ├── VideoCardView.swift                        # Thumbnail, title, one metadata line, summary, tags
+│   │   │   └── VideoLibraryService.swift                  # Delete videos: files to the Trash, then the record
 │   │   ├── Recording/
-│   │   │   ├── BubbleControlPill.swift            # Floating pill on webcam bubble
-│   │   │   ├── CountdownOverlayWindow.swift       # 3-2-1 countdown
-│   │   │   ├── DiscardConfirmationWindow.swift    # Discard alert
-│   │   │   ├── RecordingCoordinator.swift         # @MainActor central orchestrator
-│   │   │   ├── RecordingCoordinator+Annotations.swift  # Canvas/toolbar management
-│   │   │   ├── RecordingCoordinator+Capture.swift      # Capture setup extension
+│   │   │   ├── AnnotationToolRow.swift                    # Drawing tools and colours under the recording bar
+│   │   │   ├── BubbleControlPill.swift                    # Floating pill on webcam bubble
+│   │   │   ├── CountdownOverlayWindow.swift               # 3-2-1 countdown
+│   │   │   ├── DiscardConfirmationWindow.swift            # Discard alert, Cancel is the default
+│   │   │   ├── PostRecordingTracker.swift                 # Progress of saving, for the processing card
+│   │   │   ├── PunchInMarker.swift                        # Where a re-record happened
+│   │   │   ├── ReadyToolbarContentView.swift              # Ready bar: devices, mic level, Draw, Effects, Record
+│   │   │   ├── RecordingBarControls.swift                 # Device toggles, Draw, Effects menu, mic level, shared by both bars
+│   │   │   ├── RecordingCoordinator+Alerts.swift          # All recording alerts: failed, interrupted, recovery, quit
+│   │   │   ├── RecordingCoordinator+Annotations.swift     # Canvas/toolbar management
+│   │   │   ├── RecordingCoordinator+Capture.swift         # Capture setup extension
 │   │   │   ├── RecordingCoordinator+CaptureDelegate.swift # AVCaptureDelegate conformance
-│   │   │   ├── RecordingCoordinator+PauseResume.swift  # Pause/resume/segment management
-│   │   │   ├── RecordingCoordinator+PostRecording.swift # Post-recording pipeline
-│   │   │   ├── RecordingCoordinator+Teleprompter.swift  # Teleprompter toggle, show/dismiss, script panel
-│   │   │   ├── RecordingCoordinator+Toggles.swift      # Mic/camera/blur/annotation toggles
-│   │   │   ├── RecordingCoordinator+UI.swift            # Window management
-│   │   │   ├── RecordingCoordinator+Webcam.swift        # Webcam start/stop/preview/adjustments
-│   │   │   ├── RecordingMetrics.swift              # Frame/drop/segment/memory instrumentation (60s periodic + final log)
-│   │   │   ├── RecordingState.swift               # enum: idle, selectingContent, countdown, recording, paused, stopping
-│   │   │   ├── RecordingToolbarPanel.swift        # NSPanel window management
-│   │   │   ├── TeleprompterContentView.swift      # SwiftUI scrolling text with edge fades
-│   │   │   ├── TeleprompterOverlayWindow.swift    # Floating NSPanel (sharingType .none) teleprompter
-│   │   │   ├── TeleprompterPosition.swift         # enum: top, bottom
-│   │   │   ├── TeleprompterScriptPanel.swift      # Script input panel (paste/type/import .txt/.md)
-│   │   │   ├── RecordingToolbarContentView.swift  # Recording-state toolbar SwiftUI view
-│   │   │   ├── ReadyToolbarContentView.swift      # Ready-state toolbar SwiftUI view
-│   │   │   └── RegionHighlightOverlay.swift       # Region selection feedback
+│   │   │   ├── RecordingCoordinator+Finish.swift          # Stop and save, also when capture fails or the app quits
+│   │   │   ├── RecordingCoordinator+PauseResume.swift     # Pause/resume/segment management
+│   │   │   ├── RecordingCoordinator+PostRecording.swift   # Post-recording pipeline, recovery of unfinished recordings
+│   │   │   ├── RecordingCoordinator+Rewind.swift          # Rewind and re-record from a point
+│   │   │   ├── RecordingCoordinator+Teleprompter.swift    # Teleprompter toggle, show/dismiss, script panel
+│   │   │   ├── RecordingCoordinator+Toggles.swift         # Mic/camera/blur/annotation toggles
+│   │   │   ├── RecordingCoordinator+UI.swift              # Window management
+│   │   │   ├── RecordingCoordinator+Webcam.swift          # Webcam start/stop/preview/adjustments
+│   │   │   ├── RecordingCoordinator.swift                 # @MainActor central orchestrator
+│   │   │   ├── RecordingMetrics.swift                     # Frame/drop/segment/memory instrumentation (60s periodic + final log)
+│   │   │   ├── RecordingSegment.swift                     # One recorded part (between pauses)
+│   │   │   ├── RecordingState.swift                       # enum: idle, selectingContent, countdown, recording, paused, stopping
+│   │   │   ├── RecordingToolbarContentView.swift          # Recording bar: Stop, time, Pause, devices, Draw, Effects, More
+│   │   │   ├── RecordingToolbarPanel.swift                # NSPanel window management
+│   │   │   ├── RegionHighlightOverlay.swift               # Region selection feedback
+│   │   │   ├── RewindPickerContentView.swift              # Pick how far to rewind
+│   │   │   ├── RewindPickerPanel.swift                    # Panel for the rewind picker
+│   │   │   ├── TeleprompterContentView.swift              # SwiftUI scrolling text with edge fades
+│   │   │   ├── TeleprompterOverlayWindow.swift            # Floating NSPanel (sharingType .none) teleprompter
+│   │   │   ├── TeleprompterPosition.swift                 # enum: top, bottom
+│   │   │   └── TeleprompterScriptPanel.swift              # Script input panel (paste/type/import .txt/.md)
 │   │   ├── Settings/
-│   │   │   ├── AISettingsTab.swift                # API key (file-based), auto-transcribe toggle
-│   │   │   ├── GeneralSettingsTab.swift           # Launch at startup, notifications, appearance
-│   │   │   ├── MicLevelMonitor.swift              # Real-time mic level display (30Hz timer)
-│   │   │   ├── RecordingSettings.swift            # @AppStorage backing types + VideoQuality enum
-│   │   │   ├── RecordingSettingsTab.swift         # FPS, quality, mic sensitivity, device pickers
-│   │   │   ├── CloudSettingsTab.swift              # Google OAuth client ID + account management
-│   │   │   ├── SettingsView.swift                 # TabView shell (~24 lines)
-│   │   │   ├── ShortcutsSettingsTab.swift         # Global hotkey recorder
-│   │   │   └── WebcamSettingsTab.swift            # Shape, adjustments, theme, temperature/tint
+│   │   │   ├── AccountsSettingsTab.swift                  # OpenAI key, auto-transcribe, Google Drive
+│   │   │   ├── CameraSettingsTab.swift                    # Camera picker, live preview, shape, frame, adjustments
+│   │   │   ├── CleanUpSettingsTab.swift                   # Silence and filler-word detection settings
+│   │   │   ├── GeneralSettingsTab.swift                   # Launch at startup, notifications, appearance, permissions
+│   │   │   ├── MicLevelMonitor.swift                      # Real-time mic level display (30Hz timer)
+│   │   │   ├── OnScreenSettingsTab.swift                  # Keystrokes, teleprompter, Creator Mode
+│   │   │   ├── RecordingSettings.swift                    # @AppStorage backing types + VideoQuality enum
+│   │   │   ├── RecordingSettingsTab.swift                 # FPS, quality, mic sensitivity, device pickers
+│   │   │   ├── SettingsView.swift                         # TabView shell, 7 tabs
+│   │   │   ├── ShortcutsSettingsTab.swift                 # Global hotkey recorder
+│   │   │   └── WordTagsSection.swift                      # Editable word list shown as tags
 │   │   └── Shared/
-│   │       ├── LabeledSlider.swift                # Reusable slider component (extracted from WebcamSettingsTab)
-│   │       ├── SharedCIContext.swift               # Thread-safe singleton CIContext (Metal-backed)
-│   │       ├── ThumbnailGenerator.swift           # Shared thumbnail utility
-│   │       └── ToolbarToggleButton.swift          # Reusable toggle button for toolbars
+│   │       ├── APIKeyInputView.swift                      # OpenAI key field, shared by onboarding and settings
+│   │       ├── AsyncThumbnailImage.swift                  # Loads a thumbnail off the main thread
+│   │       ├── AudioMixBuilder.swift                      # AVMutableAudioMix for several tracks
+│   │       ├── CloudStatusBadgeView.swift                 # Drive status icon on cards and rows
+│   │       ├── Color+Hex.swift                            # Color(hex:) for tags
+│   │       ├── DurationFormatting.swift                   # Int64 ms → "4:12"
+│   │       ├── GlassStyle.swift                           # cloomGlassCapsule / cloomGlassRoundedRect
+│   │       ├── LabeledSlider.swift                        # Reusable slider with reset
+│   │       ├── LibraryDateFormatting.swift                # "Today, 14:05", "Yesterday", date
+│   │       ├── NSScreen+DisplayID.swift                   # displayID and label for a screen
+│   │       ├── NotificationService.swift                  # System notifications and their actions
+│   │       ├── SharedCIContext.swift                      # Thread-safe singleton CIContext (Metal-backed)
+│   │       ├── ThumbnailGenerator.swift                   # Shared thumbnail utility
+│   │       ├── ToolbarToggleButton.swift                  # Toggle for floating bars; "on" is filled for tools
+│   │       ├── TranscriptGrouping.swift                   # Words → sentences and paragraphs
+│   │       ├── UserDefaultsKeys.swift                     # Keys for UserDefaults
+│   │       └── VideoMetadataLoader.swift                  # Size and duration of a file
 │   └── Resources/
 │       ├── Assets.xcassets                        # App icon + menu bar icon
 │       ├── Info.plist                             # TCC descriptions, SUFeedURL, SUPublicEDKey, $(GOOGLE_REVERSED_CLIENT_ID)
 │       ├── Cloom.entitlements                     # App sandbox + capabilities
 │       └── Secrets.xcconfig.example               # Template for Google OAuth build-time variables
 │
-├── CloomTests/                        # Swift unit tests
-│   ├── CacheTests.swift               # FrameImageCache + ShapeMaskCache eviction behavior
-│   ├── CloudTests.swift               # UploadStatus + GoogleAuthConfig tests
-│   ├── DataModelTests.swift           # VideoRecord, FolderRecord, TagRecord, EDL, Transcript, Chapter, Bookmark
-│   ├── FFIBridgeTests.swift           # helloFromRust + cloomCoreVersion semver validation
-│   ├── LibraryFilterTests.swift       # LibrarySortOrder (7 cases) + TranscriptFilter tests
-│   └── RecordingSettingsTests.swift   # VideoQuality enum, RecordingSettings defaults
+├── CloomTests/                               # Swift unit tests (360)
+│   ├── AIProcessingTrackerTests.swift
+│   ├── AITextProcessingTests.swift
+│   ├── AppFeatureTests.swift
+│   ├── AudioChunkingTests.swift
+│   ├── AutoCutSelectionTests.swift
+│   ├── BlurRegionTests.swift
+│   ├── CacheTests.swift                      # FrameImageCache + ShapeMaskCache eviction behavior
+│   ├── CaptionGroupingTests.swift
+│   ├── CaptureMathTests.swift
+│   ├── CloudTests.swift                      # UploadStatus + GoogleAuthConfig tests
+│   ├── CommentSortingTests.swift
+│   ├── CreatorModeTests.swift
+│   ├── DataModelTests.swift                  # VideoRecord, FolderRecord, TagRecord, EDL, Transcript, Chapter, Bookmark
+│   ├── EditedExportTests.swift               # Real exports: blur, cuts, speed, stitched clips, social ratio
+│   ├── EditorCompositionTests.swift
+│   ├── EDLUndoTests.swift                    # One drag, one undo
+│   ├── ExportServiceTests.swift
+│   ├── FFIBridgeTests.swift                  # helloFromRust + cloomCoreVersion semver validation
+│   ├── FillerWordConfigTests.swift
+│   ├── KeystrokeTests.swift
+│   ├── LibraryFilterTests.swift              # LibrarySortOrder (7 cases) + TranscriptFilter tests
+│   ├── MenuBarHintTests.swift
+│   ├── PunchInRewindTests.swift
+│   ├── RecordingSafetyTests.swift            # Interrupted, silent and unfinished recordings, library dates
+│   ├── RecordingSettingsTests.swift          # VideoQuality enum, RecordingSettings defaults
+│   ├── RecordingStateTests.swift
+│   ├── ReframeTests.swift
+│   ├── SubtitleTimingTests.swift
+│   ├── TagSidebarTests.swift
+│   ├── TeleprompterTests.swift
+│   ├── TestVideo.swift                       # Helper: makes small real videos with sound for the tests
+│   ├── TranscriptExportTests.swift
+│   ├── TranslationLanguageTests.swift
+│   ├── UpdateCheckerTests.swift
+│   └── WaveformNoiseFloorTests.swift
 │
 ├── cloom-core/                        # Rust library (Cargo project)
 │   ├── Cargo.toml
@@ -212,28 +307,33 @@ cloom/
 │
 ├── build.sh                           # Rust build + UniFFI codegen + copy .a to libs/
 ├── project.yml                        # xcodegen configuration
+├── design/
+│   ├── design-system.html             # Tokens and components in use; keep in step with the app
+│   └── ux-proposals.html              # Ranked UX proposals with before/after mocks
+│
 ├── scripts/
 │   ├── release.sh                     # Local release build (Rust → Xcode → DMG + EdDSA sign)
 │   └── generate-appcast.sh            # Generate/update Sparkle appcast.xml
 └── .gitignore
 ```
 
-## Module Summary (117 Swift files, 12 Rust files)
+## Module Summary (207 Swift files, 10 Rust files)
 
-| Module | Files | Description |
+| Module | Swift files | Description |
 |--------|-------|-------------|
-| AI/ | 4 | AI orchestration pipeline, audio extraction, API key storage |
-| Annotations/ | 11 | Drawing tools, canvas, input handler, renderer, click/cursor effects |
-| App/ | 9 | App entry, state, navigation, main window, hotkeys, permissions, onboarding, Sparkle updater, theme |
-| Bridge/ | 3 | UniFFI generated bindings (gitignored) |
-| Capture/ | 18 | Screen capture, camera, webcam UI, shapes, themes, adjustments, mic gain |
-| Compositing/ | 6 | VideoWriter, webcam compositor (+ shape/emoji extensions), segment stitcher, export progress |
-| Data/ | 9 | SwiftData models (VideoRecord, FolderRecord, TagRecord, BookmarkRecord, etc.) |
-| Editor/ | 23 | EditorContentView, timeline, trim, cut, stitch, speed, export, subtitles, captions, transcript, chapters, bookmarks |
-| Library/ | 10 | Grid, list, sidebar, cards, processing card, tags, folders, filter models |
-| Recording/ | 15 | Coordinator (split into 8 files), toolbar, pill, discard, countdown, region overlay |
-| Settings/ | 8 | Tabbed settings (5 tabs + shell + backing types + mic level monitor) |
-| Shared/ | 4 | Thumbnail generator, SharedCIContext, LabeledSlider, ToolbarToggleButton |
+| AI/ | 5 | AI pipeline, audio extraction, transcripts, API key storage |
+| Annotations/ | 14 | Drawing tools, canvas, renderer, click, cursor, zoom and keystroke effects |
+| App/ | 14 | App entry, windows, navigation, hotkeys, permissions, onboarding, Features, About, theme |
+| Capture/ | 17 | Screen capture, camera, webcam bubble, shapes, adjustments, mic gain |
+| Cloud/ | 6 | Google sign-in, Drive upload and resume |
+| Compositing/ | 7 | VideoWriter, audio tracks, webcam compositor, segment stitcher |
+| Data/ | 10 | SwiftData models |
+| Editor/ | 54 | Timeline, edits, stitch, blur, side panel, captions, transcript, export and sharing |
+| Library/ | 19 | Grid, list, sidebar, cards, menus, empty states, tags, folders |
+| Recording/ | 33 | Coordinator with extensions, bars, alerts, rewind, teleprompter, countdown |
+| Settings/ | 11 | 7 tabs, shell, backing types, mic level monitor |
+| Shared/ | 17 | Formatting, thumbnails, notifications, shared controls |
+| Bridge/ | 1 + generated | Bridging header, UniFFI bindings (gitignored) |
 
 ## Critical Files (by importance)
 
@@ -243,7 +343,8 @@ cloom/
 4. `CloomApp/Sources/Compositing/WebcamCompositor.swift` + 2 extensions — Real-time webcam overlay
 5. `CloomApp/Sources/Annotations/AnnotationRenderer.swift` — Real-time annotation burn-in
 6. `CloomApp/Sources/Data/VideoModel.swift` — SwiftData video record
-7. `CloomApp/Sources/Editor/EditorState.swift` + bookmark extension — @Observable editing state
+7. `CloomApp/Sources/Editor/EditorState.swift` + 5 extensions — @Observable editing state
 8. `CloomApp/Sources/Editor/EditorContentView.swift` — Main editor UI (in-window)
-9. `cloom-core/src/lib.rs` — FFI entry point
-10. `build.sh` — Glue between Rust and Swift worlds
+9. `CloomApp/Sources/Editor/ExportService.swift` + `FrameCompositor.swift` — the one path every export takes
+10. `cloom-core/src/lib.rs` — FFI entry point
+11. `build.sh` — Glue between Rust and Swift worlds

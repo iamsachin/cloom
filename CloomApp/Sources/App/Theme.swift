@@ -49,6 +49,11 @@ extension Color {
         })
     }
 
+    // One colour per meaning in the editor
+    static let timelineCut = Color.red
+    static let timelineTrim = Color.yellow
+    static let timelineBlur = Color.purple
+
     /// Trim excluded regions — light: black@40%, dark: black@50%
     static var trimExcluded: Color {
         Color(nsColor: NSColor(name: nil) { appearance in

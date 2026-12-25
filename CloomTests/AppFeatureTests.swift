@@ -91,9 +91,19 @@ struct AppFeatureTests {
 
     @Test("Features with shortcuts have non-empty shortcut strings")
     func shortcutsNonEmpty() {
-        for feature in AppFeature.all where feature.shortcut != nil {
-            #expect(!feature.shortcut!.isEmpty, "Feature \(feature.id) has empty shortcut")
+        for feature in AppFeature.all {
+            if case .fixed(let label) = feature.shortcut {
+                #expect(!label.isEmpty, "Feature \(feature.id) has empty shortcut")
+            }
         }
+    }
+
+    @Test("Shortcuts the user can change are looked up, not written down")
+    func globalShortcuts() {
+        let byID = Dictionary(uniqueKeysWithValues: AppFeature.all.map { ($0.id, $0) })
+        #expect(byID["fullscreen-recording"]?.shortcut == .global(.toggleRecording))
+        #expect(byID["pause-resume"]?.shortcut == .global(.togglePause))
+        #expect(byID["teleprompter"]?.shortcut == .global(.toggleTeleprompterScroll))
     }
 
     @Test("Known features have expected shortcuts")
@@ -111,9 +121,9 @@ struct AppFeatureTests {
 
     @Test("AppFeature equality compares all fields")
     func featureEquality() {
-        let a = AppFeature(id: "test", name: "Test", description: "Desc", shortcut: "A", systemImage: "star", category: .recording)
-        let b = AppFeature(id: "test", name: "Test", description: "Desc", shortcut: "A", systemImage: "star", category: .recording)
-        let c = AppFeature(id: "test", name: "Test", description: "Diff", shortcut: "A", systemImage: "star", category: .recording)
+        let a = AppFeature(id: "test", name: "Test", description: "Desc", shortcut: .fixed("A"), systemImage: "star", category: .recording)
+        let b = AppFeature(id: "test", name: "Test", description: "Desc", shortcut: .fixed("A"), systemImage: "star", category: .recording)
+        let c = AppFeature(id: "test", name: "Test", description: "Diff", shortcut: .fixed("A"), systemImage: "star", category: .recording)
         #expect(a == b)
         #expect(a != c)
     }

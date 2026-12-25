@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloom design system</title>
+<!--
+  HOW TO UPDATE THIS FILE
+  1. Tokens: edit the TOKENS block right below. The page draws every swatch, scale and CSS variable from it.
+  2. Components: each one is a <section class="spec"> further down, with its Swift source beside it.
+  3. A token or component added, changed or removed in the app gets the same change here, in the same commit.
+  Colours written as [light, dark]. System colours were read from AppKit on macOS 27.2 (25 Dec 2026).
+-->
+<script>
+const TOKENS = {
+  updated: "25 Dec 2026, app version 1.1.0",
+
+  // name, CSS variable, light, dark, where it is defined, what it is for
+  system: [
+    ["accentColor",        "accent",    "#007AFF", "#007AFF", "Follows the user's macOS accent",  "Primary buttons, selection, a tool that is on, chapters, waveform, active caption word"],
+    ["label (.primary)",   "label",     "rgba(0,0,0,.85)", "rgba(255,255,255,.85)", "System", "Titles and body text"],
+    [".secondary",         "secondary", "rgba(0,0,0,.50)", "rgba(255,255,255,.55)", "System", "All supporting text: dates, counts, help"],
+    [".tertiary",          "tertiary",  "rgba(0,0,0,.26)", "rgba(255,255,255,.25)", "System, 2 uses", "Placeholder icons only. Never for text: contrast is 1.9:1 light, 2.3:1 dark"],
+    [".quaternary",        "quaternary","rgba(0,0,0,.10)", "rgba(255,255,255,.10)", "System", "Placeholder fills, count capsules"],
+    ["controlBackground",  "surface",   "#FFFFFF", "#1E1E1E", "System", "Timeline, side panels, cards"],
+    ["separator",          "separator", "rgba(0,0,0,.10)", "rgba(255,255,255,.12)", "System", "Dividers"],
+  ],
+  status: [
+    ["red",    "red",    "#FF383C", "#FF4245", ".red / systemRed",       "Recording, Record and Stop, cuts and suggested cuts, errors"],
+    ["orange", "orange", "#FF8D28", "#FF9230", ".orange / systemOrange", "Paused, transcribing, file missing, re-record marker"],
+    ["yellow", "yellow", "#FFCC00", "#FFD600", ".yellow / systemYellow", "Trim handles"],
+    ["green",  "green",  "#34C759", "#30D158", ".green / systemGreen",   "Granted, success, Ready, microphone level, Drive link, bookmarks"],
+    ["blue",   "blue",   "#0088FF", "#0091FF", ".blue / systemBlue",     "Transcript badge"],
+    ["purple", "purple", "#CB30E0", "#DB34F2", ".purple / systemPurple", "Blur regions"],
+  ],
+  // CloomApp/Sources/App/Theme.swift
+  theme: [
+    ["cardHoverOverlay",            "card-hover",   "rgba(0,0,0,.08)",      "rgba(255,255,255,.08)", "Hover overlay on video cards"],
+    ["cardShadow",                  "card-shadow",  "rgba(0,0,0,.10)",      "rgba(0,0,0,.30)",       "Card shadow, radius 2, y 1"],
+    ["cardShadowHover",             "card-shadow-h","rgba(0,0,0,.20)",      "rgba(0,0,0,.40)",       "Card shadow on hover, radius 4, y 2"],
+    ["dimmingOverlay",              "dimming",      "rgba(0,0,0,.40)",      "rgba(0,0,0,.50)",       "Behind the countdown"],
+    ["regionBorder",                "region-border","rgba(255,255,255,.50)","rgba(255,255,255,.70)", "Outline of a recorded region"],
+    ["regionDim",                   "region-dim",   "rgba(0,0,0,.25)",      "rgba(0,0,0,.35)",       "Outside a recorded region"],
+    ["timelineCut",                 "tl-cut",       "#FF383C",              "#FF4245",               "Cuts, pending cut and suggested cuts on the timeline"],
+    ["timelineTrim",                "tl-trim",      "#FFCC00",              "#FFD600",               "Trim handles"],
+    ["timelineBlur",                "tl-blur",      "#CB30E0",              "#DB34F2",               "Blur bars"],
+    ["trimExcluded",                "trim-excluded","rgba(0,0,0,.40)",      "rgba(0,0,0,.50)",       "Trimmed-off parts of the timeline"],
+    ["captionBackground",           "caption-bg",   "rgba(0,0,0,.65)",      "rgba(0,0,0,.75)",       "Caption pill on video"],
+    ["selectionBadge",              "sel-badge",    "rgba(0,0,0,.40)",      "rgba(255,255,255,.20)", "Unselected circle in Select mode"],
+    ["durationBadge",               "duration-bg",  "rgba(0,0,0,.60)",      "rgba(0,0,0,.70)",       "Duration pill on thumbnails"],
+    ["listRowHover",                "row-hover",    "rgba(0,0,0,.04)",      "rgba(255,255,255,.06)", "List row hover"],
+    ["permissionGrantedBackground", "granted-bg",   "rgba(52,199,89,.06)",  "rgba(48,209,88,.10)",   "Granted permission row"],
+    ["toolbarSeparator",            "tb-separator", "rgba(0,0,0,.08)",      "rgba(255,255,255,.08)", "Toolbar divider"],
+    ["toolbarButtonHover",          "tb-hover",     "rgba(0,0,0,.06)",      "rgba(255,255,255,.08)", "Icon button hover"],
+  ],
+  // CloomApp/Sources/Library/TagEditorView.swift, presetColors. User data: same in light and dark.
+  tags: [["Red","#FF3B30"],["Orange","#FF9500"],["Yellow","#FFCC00"],["Green","#34C759"],["Blue","#007AFF"],["Purple","#AF52DE"],["Pink","#FF2D55"],["Gray","#8E8E93"]],
+  // CloomApp/Sources/Annotations/AnnotationModels.swift, StrokeColor.palette. Burned into the video.
+  strokes: [["Red","#FF3B30"],["Blue","#007AFF"],["Green","#4DD963"],["Orange","#FF9400"],["White","#FFFFFF"],["Black","#000000"]],
+
+  // SwiftUI text style, points on macOS, weight, where it is used
+  type: [
+    [".largeTitle", 26, 700, "Welcome and setup headings"],
+    [".title",      22, 700, "About window"],
+    [".title2",     17, 400, "Play button, feature and permission icons"],
+    [".title3",     15, 600, "Info panel title, setup subtitle"],
+    [".headline",   13, 700, "Panel and sheet titles"],
+    [".body",       13, 400, "Default text, forms"],
+    [".callout",    12, 400, "Summary in the Info panel"],
+    [".subheadline",11, 600, "Card and row titles (semibold / medium)"],
+    [".caption",    10, 400, "Most used, 52 times: help, metadata, progress"],
+    [".caption2",   10, 400, "Same size as .caption on macOS: dates, counts"],
+    [".body monospaced", 13, 500, "Timers and timecodes", true],
+    [".caption monospaced", 10, 400, "Timestamps in lists", true],
+  ],
+  typeFixed: "Fixed sizes also in use: 8, 9, 10, 11, 12, 13, 14, 16 (captions), 18 (keystrokes), 20, 64, 200 (countdown). New UI should use a text style; keep fixed sizes for overlays that are burned into video.",
+
+  // points, uses of `spacing:` in the code, typical use
+  spacing: [
+    [2, 8,  "Title to subtitle"], [4, 29, "Icon to text, chips"], [6, 18, "Tight rows"], [8, 19, "Panel rows"],
+    [10, 7, "Floating toolbars"], [12, 15, "Editor toolbar, forms"], [16, 11, "Card grid, sheets"], [20, 3, "Dialogs"], [24, 1, "Export sheet padding, setup columns"],
+  ],
+  radius: [
+    [2, "Trim handles"], [3, "Small marks"], [4, "Chips, thumbnails in rows, timeline"], [6, "Icon button hover"], [8, "Permission rows, panels"],
+    [10, "Cards, feature cards, keystroke pill"], [12, "Teleprompter"], [999, "Capsule: floating toolbars, captions, tags"],
+  ],
+  // name, code, use
+  motion: [
+    ["Hover", "easeOut 0.15s", "Cards, icon buttons, rows"],
+    ["Press", "easeOut 0.1s, scale 0.95", "HoverButtonStyle"],
+    ["Change", "easeInOut 0.2s", "Default: view switches, panels, toolbar rows"],
+    ["Slide", "easeInOut 0.25s", "Side panels"],
+    ["Card appears", "easeOut 0.35s, from 12pt below", "Library grid"],
+    ["Success", "spring response 0.35, damping 0.7", "Permission granted"],
+  ],
+};
+</script>
+<style>
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--label);background:light-dark(#f5f5f7,#161617)}
+svg.i{width:1em;height:1em;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.12em}
+a{color:var(--accent)}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 12px 28px 20px;font-size:13px}
+nav b{display:block;margin:18px 8px 4px;font-size:12px;color:var(--doc2)}
+nav a{display:block;padding:4px 8px;border-radius:6px;color:inherit;text-decoration:none}
+nav a:hover{background:var(--tb-hover)}
+main{padding:36px 28px 90px;min-width:0}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:21px;margin:56px 0 6px;scroll-margin-top:16px}
+h3{font-size:14px;margin:26px 0 8px}
+p{max-width:68ch;margin:0 0 12px}
+:root{--doc2:light-dark(#5c5c61,#a1a1a6)}
+.sub{color:var(--doc2)}
+.themebar{position:fixed;right:16px;top:14px;z-index:9;display:flex;background:var(--surface);border:1px solid var(--separator);border-radius:8px;padding:2px}
+.themebar button{border:0;background:none;color:inherit;font:12px inherit;padding:5px 10px;border-radius:6px;cursor:pointer}
+.themebar button[aria-pressed=true]{background:var(--quaternary)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--separator);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 12px;border-top:1px solid var(--separator);vertical-align:middle}
+thead th{border-top:0;font-size:12px;color:var(--doc2);font-weight:500}
+.sw{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid var(--separator);vertical-align:middle}
+.sw span{width:34px;height:24px;background:conic-gradient(#bbb 25%,#eee 0 50%,#bbb 0 75%,#eee 0) 0 0/8px 8px;position:relative}
+.sw span i{position:absolute;inset:0;background:var(--c)}
+.chiprow{display:flex;flex-wrap:wrap;gap:14px}
+.dot{text-align:center;font-size:12px}.dot i{display:block;width:40px;height:40px;border-radius:50%;margin:0 auto 4px;border:1px solid var(--separator)}
+.bar{height:14px;background:var(--accent);border-radius:2px}
+.rad{width:56px;height:40px;background:var(--quaternary);border:1.500px solid var(--accent)}
+.spec{background:var(--surface);border:1px solid var(--separator);border-radius:10px;margin:14px 0;overflow:hidden}
+.spec>header{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between;padding:12px 16px 0}
+.spec>header h3{margin:0}.spec>header code{color:var(--doc2)}
+.stage{padding:20px 16px;display:flex;flex-wrap:wrap;gap:16px 20px;align-items:center;overflow-x:auto}
+.stage.desk{margin:12px 16px;border-radius:8px;background:linear-gradient(135deg,#3b4a6b,#7a5a78 55%,#b98468);color:#fff}
+.spec>.note{padding:0 16px 14px;font-size:13px;margin:0;max-width:80ch;color:var(--doc2)}
+.issue{margin:0 16px 14px;padding:8px 12px;border-radius:8px;font-size:13px;background:light-dark(#fff4e5,#3a2a14)}
+.issue a{color:inherit}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;padding:0;margin:14px 0;list-style:none}
+.rules li{background:var(--surface);border:1px solid var(--separator);border-radius:10px;padding:12px 14px;font-size:13px}
+.rules b{display:block;font-size:14px;margin-bottom:2px}
+/* ---- app components ---- */
+.btn{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:6px;padding:4px 10px;font:13px/1.3 inherit;font-family:inherit;color:var(--label);background:var(--quaternary);white-space:nowrap}
+.btn.pri{background:var(--accent);color:#fff;border-radius:99px;padding:4px 14px}
+.btn.big{padding:7px 40px;font-weight:700}
+.btn.danger{color:var(--red)}
+.btn.off{background:var(--quaternary);color:var(--tertiary)}
+.ib{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:inherit;font-size:15px;padding:0}
+button.ib:hover,.ib.hov{background:var(--tb-hover)}
+.glass{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:99px;color:#fff;background:rgba(40,40,46,.55);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.25);font-size:15px;white-space:nowrap}
+.glass .ib{width:24px;height:24px}.glass .d{width:1px;height:20px;background:rgba(255,255,255,.22)}
+.glass .mono{font:13px ui-monospace,Menlo,monospace}
+.glass .go{background:var(--red);border-radius:99px;padding:5px 13px;display:grid;place-items:center}
+.led{width:10px;height:10px;border-radius:50%}
+.card{width:230px;border-radius:10px;background:var(--surface);box-shadow:0 1px 2px var(--card-shadow),0 0 0 .5px var(--separator);overflow:hidden}
+.card .th{aspect-ratio:16/9;position:relative;background:linear-gradient(135deg,#27476e,#4d7ea8)}
+.card .in{padding:8px 10px 10px;display:grid;gap:4px}
+.card .t{font-size:11px;font-weight:600}.card .s{font-size:10px;color:var(--secondary);line-height:1.35}
+.dur{position:absolute;right:8px;bottom:8px;font:500 11px ui-monospace,Menlo,monospace;color:#fff;background:var(--duration-bg);border-radius:4px;padding:2px 6px}
+.cap{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:9px;font-weight:500;padding:2px 5px;border-radius:4px;color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:9px;border-radius:99px;padding:1.500px 5px;background:color-mix(in srgb,var(--k) 12%,transparent)}
+.tag::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--k)}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-width:560px;padding:6px 12px;border-radius:6px;font-size:10px}
+.row .th{width:80px;height:45px;border-radius:4px;background:linear-gradient(135deg,#27476e,#4d7ea8);flex:none}
+.side{width:210px;font-size:13px;display:grid;gap:2px}
+.side div{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px}
+.side .sel{background:var(--quaternary)}.side .h{font-size:11px;font-weight:600;color:var(--secondary);justify-content:space-between;margin-top:8px}
+.count{margin-left:auto;font-size:10px;color:var(--secondary);background:var(--quaternary);border-radius:99px;padding:2px 6px}
+.tl{position:relative;width:100%;min-width:560px;height:120px;border-radius:4px;background:light-dark(#ececee,#262627);overflow:hidden}
+.tl .thumbs{position:absolute;inset:0 0 50%;opacity:.6;background:repeating-linear-gradient(90deg,#33557c 0 58px,#5b86a9 58px 60px)}
+.tl .wv{position:absolute;left:0;right:0;top:60%;height:30%;background:repeating-linear-gradient(90deg,var(--accent) 0 2px,transparent 2px 5px);opacity:.7;clip-path:polygon(0 45%,8% 10%,15% 40%,24% 5%,33% 42%,43% 15%,52% 45%,60% 0,71% 40%,82% 12%,91% 44%,100% 20%,100% 80%,91% 56%,82% 88%,71% 60%,60% 100%,52% 55%,43% 85%,33% 58%,24% 95%,15% 60%,8% 90%,0 55%)}
+.tl i{position:absolute;top:0;bottom:0}
+.lbls{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;width:100%}
+.lbls span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--k);margin-right:5px;vertical-align:-1px}
+.sheet{width:400px;max-width:100%;padding:24px;border-radius:12px;background:light-dark(#fff,#2a2a2b);box-shadow:0 8px 30px var(--card-shadow-h),0 0 0 .5px var(--separator);display:grid;gap:14px;font-size:13px}
+.fld{border:1px solid var(--separator);border-radius:6px;padding:4px 8px;background:var(--surface);color:var(--label)}
+.seg{display:inline-flex;border-radius:7px;background:var(--quaternary);padding:2px;font-size:12px}.seg span{padding:2px 10px;border-radius:5px}.seg .on{background:light-dark(#fff,#636366)}
+.perm{display:flex;gap:12px;width:340px;padding:8px;border-radius:8px;font-size:10px}
+.sw2{width:38px;height:22px;border-radius:99px;background:var(--accent);position:relative;display:inline-block}.sw2::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.slider{height:4px;border-radius:9px;background:linear-gradient(90deg,var(--accent) 60%,var(--quaternary) 0);position:relative}.slider::after{content:"";position:absolute;left:58%;top:-7px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.3)}
+.cam{height:90px;background:#555;border:2px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:12px}
+@media(max-width:820px){.layout{display:block}nav{position:static;height:auto;padding:16px}main{padding:16px}.themebar{position:static;width:max-content;margin:12px 16px 0}}
+@media print{nav,.themebar{display:none}.layout{display:block}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+<symbol id="i-micoff" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M4 3l16 18"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="currentColor"/><path d="M15 9.500a4 4 0 0 1 0 5M17.500 7a8 8 0 0 1 0 10"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="2.500" fill="currentColor"/><path d="M17.500 10.500l4-2.500v8l-4-2.500z" fill="currentColor"/></symbol>
+<symbol id="i-videooff" viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="2.500" fill="currentColor"/><path d="M17.500 10.500l4-2.500v8l-4-2.500zM4 3l16 18"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></symbol>
+<symbol id="i-click" viewBox="0 0 24 24"><path d="M10 10l10 4-4.500 1.500L14 20zM9 3v3M3 9h3M4.800 4.800l2 2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2 2M16.700 16.700l2 2M18.700 5.300l-2 2M7.300 16.700l-2 2"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.500" y="6" width="19" height="12" rx="2"/><path d="M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14.500h8"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM9 11h6M9 15h6"/></symbol>
+<symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" fill="currentColor"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500l12 7.500-12 7.500z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.500h16M9 6V4h6v2M6.500 6.500l1 14h9l1-14M10 10.500v6M14 10.500v6"/></symbol>
+<symbol id="i-rewind" viewBox="0 0 24 24"><path d="M12 6v12l-8.500-6zM20.500 6v12L12 12z" fill="currentColor"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M8 10.500h5M10.500 8v5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.500 9.500h9M9 12.500h6M11 15.500h2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2.500h10V19H3z"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M8 5v14M16 5v14M3.500 12h17"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.500h10v17l-5-4-5 4z"/></symbol>
+<symbol id="i-bubble" viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"/></symbol>
+<symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="3"/><path d="M7 12h4M13 12h4M7 15h7"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM4 4l16 16"/><circle cx="12" cy="12" r="2.500"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M5 10V5h5M19 14v5h-5M5 5l6 6M19 19l-6-6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.1"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H4v13h4"/></symbol>
+<symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.500"/><circle cx="6" cy="17" r="2.500"/><path d="M8.200 8.300L20 16M8.200 15.700L20 8"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5.500 12h.1M12 12h.1M18.500 12h.1" stroke-width="3"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.500a4 4 0 0 1-.5-8 5.500 5.500 0 0 1 10.700-.8 4.400 4.400 0 0 1-.2 8.800z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.300h.1"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.8 5.500 3.500 8.200 9 9-5.500.8-8.200 3.500-9 9-.8-5.500-3.500-8.200-9-9 5.500-.8 8.200-3.500 9-9z" fill="currentColor"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+<symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M7 9.500l5 1 5-1M12 10.500v4l-2.500 4M12 14.500l2.500 4M12 7h.1"/></symbol>
+</defs></svg>
+<div class="themebar" role="group" aria-label="Theme"><button data-t="">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+<div class="layout">
+<nav aria-label="Contents">
+ <b>Foundations</b><a href="#rules">Rules</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#space">Spacing</a><a href="#radius">Corners</a><a href="#motion">Motion</a><a href="#icons">Icons</a>
+ <b>Components</b><a href="#buttons">Buttons</a><a href="#library">Library</a><a href="#editor">Editor</a><a href="#recording">Recording</a><a href="#overlays">Overlays</a><a href="#forms">Forms and setup</a><a href="#states">States and messages</a>
+ <b>Reference</b><a href="#layout">Window sizes</a><a href="#shortcuts">Shortcuts</a><a href="#gaps">Known gaps</a>
+</nav>
+<main>
+<h1>Cloom design system</h1>
+<p class="sub">What the app uses today, taken from the Swift source. <span id="upd"></span>. Ideas for changing it are in <a href="ux-proposals.html">ux-proposals.html</a>. To update this page, edit the <code>TOKENS</code> block at the top of the file; the notes there explain how.</p>
+<p class="sub">Previews are HTML approximations. The app itself uses SwiftUI, Liquid Glass and SF Symbols.</p>
+
+<h2 id="rules">Rules</h2>
+<p class="sub">For new and changed UI. A few old screens do not follow all of them yet.</p>
+<ul class="rules">
+<li><b>System first</b>Use SwiftUI controls, text styles and semantic colours. Add a custom token only when the system has none.</li>
+<li><b>Tokens live in Theme.swift</b>A colour with separate light and dark values becomes a <code>Color</code> extension there, never an inline value.</li>
+<li><b>Glass is for floating UI</b>Toolbars and pills above other content use <code>cloomGlassCapsule()</code> or <code>cloomGlassRoundedRect()</code>. Panels inside a window do not.</li>
+<li><b>One prominent button per view</b><code>.glassProminent</code> marks the main action: Share, Export, Grant.</li>
+<li><b>Red means recording or destroying</b>Never decoration.</li>
+<li><b>One colour, one meaning</b>On the timeline red is a cut, yellow a trim, purple a blur. Text colours stay neutral.</li>
+<li><b>On is a shape, not only a colour</b>A tool that is on gets a filled background. Devices that are off get a slashed icon.</li>
+<li><b>Icon buttons need words</b>Every icon-only button has <code>.help</code> and <code>.accessibilityLabel</code>.</li>
+</ul>
+
+<h2 id="colour">Colour</h2>
+<h3>Text and surfaces</h3><div class="tablewrap"><table id="t-system"></table></div>
+<h3>Status colours, with every meaning in use today</h3><div class="tablewrap"><table id="t-status"></table></div>
+<p class="sub" style="margin-top:8px">Most of these carry several meanings. Proposal 16 suggests giving each a single one.</p>
+<h3>Cloom tokens, <code>CloomApp/Sources/App/Theme.swift</code></h3><div class="tablewrap"><table id="t-theme"></table></div>
+<h3>Tag colours, <code>TagEditorView.swift</code></h3><div class="chiprow" id="tags"></div>
+<h3>Drawing colours, <code>AnnotationModels.swift</code></h3><div class="chiprow" id="strokes"></div>
+
+<h2 id="type">Type</h2>
+<p class="sub">SF Pro through SwiftUI text styles. Timers use SF Mono; the countdown and keystrokes use SF Rounded.</p>
+<div class="tablewrap"><table id="t-type"></table></div><p class="sub" id="typefixed" style="margin-top:8px"></p>
+
+<h2 id="space">Spacing</h2><p class="sub">Points, with how often each appears as stack spacing in the code.</p><div class="tablewrap"><table id="t-space"></table></div>
+<h2 id="radius">Corners</h2><div class="tablewrap"><table id="t-radius"></table></div>
+<h2 id="motion">Motion</h2><div class="tablewrap"><table id="t-motion"></table></div>
+
+<h2 id="icons">Icons</h2>
+<p class="sub">SF Symbols, single colour. Names below are the ones to reuse for each idea, so one idea always gets one icon.</p>
+<div class="tablewrap"><table><thead><tr><th>Idea<th>Symbol<th>Idea<th>Symbol</tr></thead><tbody>
+<tr><td>Record<td><code>record.circle(.fill)</code><td>Stop<td><code>stop.fill</code>
+<tr><td>Pause / play<td><code>pause.fill</code> / <code>play.fill</code><td>Rewind<td><code>backward.fill</code>
+<tr><td>Microphone<td><code>mic.fill</code> / <code>mic.slash.fill</code><td>Camera<td><code>video.fill</code> / <code>video.slash.fill</code>
+<tr><td>System audio<td><code>speaker.wave.2.fill</code><td>Draw<td><code>pencil.tip.crop.circle</code>
+<tr><td>Click emphasis<td><code>cursorarrow.click.2</code><td>Spotlight<td><code>light.max</code>
+<tr><td>Zoom<td><code>plus.magnifyingglass</code><td>Keystrokes<td><code>keyboard</code>
+<tr><td>Teleprompter, transcript<td><code>doc.text</code> (used for both)<td>Captions<td><code>captions.bubble</code>
+<tr><td>Cut<td><code>scissors</code><td>Silences<td><code>waveform.slash</code>
+<tr><td>Bookmark<td><code>bookmark</code><td>Comment<td><code>text.bubble</code>
+<tr><td>Blur<td><code>eye.slash</code><td>Info<td><code>info.circle</code>
+<tr><td>Delete, discard, clear drawing<td><code>trash</code> (used for all three)<td>Share<td><code>square.and.arrow.up</code>
+</tbody></table></div>
+<div class="chiprow" style="margin-top:14px;align-items:center"><img src="../CloomApp/Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128@1x.png" width="72" height="72" alt="Cloom app icon"><img src="../CloomApp/Resources/Assets.xcassets/MenuBarIcon.imageset/menubar_icon@2x.png" height="22" alt="Menu bar icon" style="background:#8e8e93;border-radius:4px;padding:3px"><span class="sub">App icon and menu bar icon, <code>Assets.xcassets</code></span></div>
+
+<h2 id="buttons">Buttons</h2>
+<section class="spec"><header><h3>Button styles</h3><code>Editor/HoverButtonStyle.swift, SwiftUI</code></header>
+<div class="stage"><button class="btn pri">Share</button><button class="btn">Cut</button><button class="ib hov" aria-label="Info"><svg class="i"><use href="#i-info"/></svg></button><button class="ib" aria-label="Info"><svg class="i"><use href="#i-info"/></svg></button><button class="btn danger">Delete</button><button class="btn off">Unavailable</button></div>
+<p class="note">Prominent: <code>.glassProminent</code>, once per view. Standard: <code>.bordered</code> or the toolbar default. Icon: <code>.buttonStyle(.hover)</code>, 6 pt padding, 6 pt corners, <code>toolbarButtonHover</code> on hover, 0.95 scale when pressed. Destructive: <code>role: .destructive</code>.</p></section>
+<section class="spec"><header><h3>Toolbar toggle</h3><code>Shared/ToolbarToggleButton.swift</code></header>
+<div class="stage desk"><div class="glass"><span class="ib"><svg class="i"><use href="#i-mic"/></svg></span><span class="ib" style="opacity:.6"><svg class="i"><use href="#i-micoff"/></svg></span><span class="d"></span><span class="ib"><svg class="i"><use href="#i-pen"/></svg></span><span class="ib" style="background:var(--accent)"><svg class="i"><use href="#i-pen"/></svg></span></div></div>
+<p class="note">24 × 24 pt, 6 pt corners. Devices (<code>plain</code>): slashed icon at 60% white when off. Tools (<code>filled</code>): accent background when on. In order: microphone on, off; drawing off, on.</p></section>
+
+<h2 id="library">Library</h2>
+<section class="spec"><header><h3>Video card</h3><code>Library/VideoCardView.swift</code></header>
+<div class="stage"><div class="card"><div class="th"><span class="cap"><svg class="i"><use href="#i-cc"/></svg></span><span class="dur">4:12</span></div><div class="in"><div class="t">Onboarding walkthrough</div><div class="s">Today, 14:05 · 48 MB</div><div class="s">Shows new teammates how to set up the project and run it.</div><div class="chips"><span class="tag" style="--k:#AF52DE">Team</span><span class="tag" style="--k:#FF9500">Demo</span></div></div></div></div>
+<p class="note">Grid: adaptive columns, minimum 220 pt, 16 pt gaps. Card: 10 pt corners, 16:9 thumbnail, 10/8/10 pt inner padding. Hover plays preview frames after 0.3 s, one frame per 0.4 s. At most two tags, then "+N". Small text is 11 pt in <code>.secondary</code>. The "…" button on hover opens the same menu as a right-click. Cards in a row share one height.</p></section>
+<section class="spec"><header><h3>List row</h3><code>Library/LibraryListRowView.swift</code></header>
+<div class="stage"><div class="row" style="background:var(--row-hover)"><span class="th"></span><span style="flex:1"><b style="font-size:11px;font-weight:500">Onboarding walkthrough</b><br><span style="color:var(--secondary)">Shows new teammates how to set up the project.</span></span><i style="width:10px;height:10px;border-radius:50%;background:#AF52DE"></i><span style="color:var(--secondary)">3456x2234</span><span style="color:var(--secondary)">48 MB</span><span style="color:var(--secondary)">4:12</span><span style="color:var(--secondary)">Yesterday</span></div></div>
+<p class="note">Thumbnail 80 × 45 pt, 12/6 pt padding. Tag dots are 10 pt in a 24 pt target.</p></section>
+<section class="spec"><header><h3>Sidebar</h3><code>Library/LibrarySidebarView.swift</code></header>
+<div class="stage"><div class="side"><div class="sel"><svg class="i"><use href="#i-film"/></svg>All Videos</div><div class="h">Folders <svg class="i"><use href="#i-plus"/></svg></div><div><svg class="i"><use href="#i-folder"/></svg>Tutorials<span class="count">12</span></div><div style="padding-left:24px"><svg class="i"><use href="#i-folder"/></svg>Drafts<span class="count">3</span></div><div class="h">Tags <svg class="i"><use href="#i-plus"/></svg></div><div><i style="width:10px;height:10px;border-radius:50%;background:#AF52DE"></i>Team<span class="count">5</span></div></div></div>
+<p class="note">Sub-folders indent 16 pt per level. Folders accept dropped videos: accent at 15%, 4 pt corners. The "+" buttons are 24 × 24 pt. Count and size of the library are at the bottom.</p></section>
+<section class="spec"><header><h3>Badges</h3><code>VideoCardView, CloudStatusBadgeView, ProcessingCardView</code></header>
+<div class="stage"><span style="background:color-mix(in srgb,var(--orange) 85%,transparent);color:#fff;border-radius:4px;padding:3px 6px;font-size:10px;font-weight:500">Transcribing</span><span class="cap" style="position:static"><svg class="i"><use href="#i-cc"/></svg></span><span class="dur" style="position:static">4:12</span><span style="color:var(--green)"><svg class="i"><use href="#i-link"/></svg></span><span style="color:var(--red)"><svg class="i"><use href="#i-warn"/></svg></span><span style="background:var(--duration-bg);color:#fff;border-radius:4px;padding:3px 6px;font-size:11px;font-weight:500"><svg class="i"><use href="#i-warn"/></svg> File missing</span><span class="count" style="margin:0">12</span></div>
+<p class="note">In order: transcribing, has transcript, duration, shared on Google Drive, upload failed, file missing, count.</p></section>
+
+<h2 id="editor">Editor</h2>
+<section class="spec"><header><h3>Timeline</h3><code>Editor/TimelineView.swift and overlays</code></header>
+<div class="stage"><div class="tl"><div class="thumbs"></div><div class="wv"></div>
+<i style="left:0;width:8%;background:var(--trim-excluded)"></i><i style="left:calc(8% - 5px);width:10px;background:var(--tl-trim);border-radius:2px"></i><i style="right:-5px;width:10px;background:var(--tl-trim);border-radius:2px"></i>
+<i style="left:22%;width:9%;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--red) 30%,transparent) 0 7px,color-mix(in srgb,var(--red) 60%,transparent) 7px 8px)"></i>
+<i style="left:36%;width:6%;background:color-mix(in srgb,var(--tl-cut) 25%,transparent);outline:1px dashed var(--tl-cut);outline-offset:-1px"></i>
+<i style="left:52%;width:1px;background:var(--accent)"></i><i style="left:62%;width:1px;background:var(--green)"></i><i style="left:62%;top:8px;width:8px;height:8px;margin-left:-4px;background:var(--green);transform:rotate(45deg)"></i>
+<i style="left:70%;width:14%;top:auto;bottom:8px;height:8px;border-radius:99px;background:var(--tl-blur)"></i><i style="left:46%;width:2px;background:var(--label)"></i><i style="left:46%;width:8px;height:8px;margin-left:-3px;border-radius:50%;background:var(--label)"></i></div>
+<div class="lbls"><span style="--k:var(--tl-trim)">Trim handle</span><span style="--k:var(--tl-cut)">Cut (hatched), suggested cut (dashed)</span><span style="--k:var(--tl-blur)">Blur, 8 pt bar in a 24 pt target</span><span style="--k:var(--label)">Playhead, 2 pt</span><span style="--k:var(--accent)">Chapter, waveform</span><span style="--k:var(--green)">Bookmark</span><span style="--k:var(--orange)">Re-record point</span></div></div>
+<p class="note">Thumbnails take half of the height, the waveform 40%. Fits the width at first; zoom goes up to 16×, then it scrolls and follows the playhead. A click on a blur bar selects it. One drag is one undo step.</p></section>
+<section class="spec"><header><h3>Editor toolbar</h3><code>Editor/EditorToolbarView.swift</code></header>
+<div class="stage" style="gap:10px;flex-wrap:nowrap"><button class="ib" aria-label="Play" style="font-size:18px"><svg class="i"><use href="#i-play"/></svg></button><span style="font:500 12px ui-monospace,Menlo,monospace">0:12.40 <span style="color:var(--secondary);font-weight:400">/ 4:12.00</span></span><span class="ib"><svg class="i"><use href="#i-undo"/></svg></span><span class="ib"><svg class="i"><use href="#i-redo"/></svg></span><button class="btn"><svg class="i"><use href="#i-scissors"/></svg>Cut</button><button class="btn"><svg class="i"><use href="#i-spark"/></svg>Clean Up</button><button class="btn"><svg class="i"><use href="#i-gauge"/></svg>1x</button><button class="btn"><svg class="i"><use href="#i-film"/></svg>Stitch (1)</button><span style="flex:1"></span><span class="ib"><svg class="i"><use href="#i-list"/></svg></span><span class="ib"><svg class="i"><use href="#i-cc"/></svg></span><span class="ib">−</span><button class="btn">Fit</button><span class="ib"><svg class="i"><use href="#i-zoom"/></svg></span></div>
+<p class="note">Under the video: play, undo, editing, then view controls on the right. 12 pt spacing, 20 pt dividers. After Cut, the button reads "Cut from 0:12 to Here". Clean Up holds silences and filler words. The window toolbar has the file menu and Share.</p></section>
+<section class="spec"><header><h3>Side panel</h3><code>Editor/EditorSidePanel.swift</code></header>
+<div class="stage"><div style="width:310px;border:1px solid var(--separator);font-size:12px"><div style="padding:10px;border-bottom:1px solid var(--separator)"><span class="seg" style="font-size:11px"><span>Transcript</span><span class="on">Notes</span><span>Blur</span><span>Info</span></span></div><div style="display:flex;justify-content:space-between;padding:8px 12px"><b style="font-size:13px">Bookmarks</b><span style="color:var(--secondary);font-size:10px">2</span></div><div style="display:flex;gap:6px;padding:6px 12px;border-top:1px solid var(--separator)"><span class="fld" style="flex:1;color:var(--tertiary)">Add a note…</span><span style="color:var(--green);font-size:16px"><svg class="i"><use href="#i-plus"/></svg></span></div><div style="padding:6px 12px;border-top:1px solid var(--separator);background:color-mix(in srgb,var(--green) 8%,transparent)"><code style="color:var(--secondary);font-size:10px">0:12</code> &nbsp;Show the final screen</div><div style="padding:6px 12px;border-top:1px solid var(--separator)"><code style="color:var(--secondary);font-size:10px">1:47</code> &nbsp;Retake this part</div></div></div>
+<p class="note">One panel, 310 pt wide, with small segmented tabs. Notes holds bookmarks and comments. A tab without content says why and offers the next step. Header 12/8 pt padding, rows 12/6 pt. The row near the playhead is tinted.</p></section>
+<section class="spec"><header><h3>Share sheet</h3><code>Editor/EditorExportView.swift</code></header>
+<div class="stage"><div class="sheet"><b style="text-align:center">Share</b><span class="fld">Onboarding walkthrough</span><span class="seg" style="justify-self:start"><span class="on">Original</span><span>16:9</span><span>9:16</span><span>1:1</span><span>4:5</span></span><div style="display:flex;justify-content:space-between">Quality<span class="seg"><span>Low</span><span>Medium</span><span class="on">High</span></span></div><div style="display:flex;justify-content:space-between;align-items:center">Include Subtitles<span class="sw2"></span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--secondary)"><span><svg class="i"><use href="#i-scissors"/></svg> With your edits and 1 stitched clip</span><button class="btn" style="font-size:11px;padding:2px 8px">Share Original…</button></div><div style="display:flex;gap:8px"><button class="btn">Close</button><span style="flex:1"></span><button class="btn">Share…</button><button class="btn">Upload to Drive</button><button class="btn pri">Export…</button></div></div>
+<div class="sheet"><b style="text-align:center">Share</b><div style="display:flex;gap:12px;align-items:center"><div style="flex:1;font-size:12px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Exporting…</span><span>62%</span></div><div style="height:5px;border-radius:9px;background:linear-gradient(90deg,var(--accent) 62%,var(--quaternary) 0)"></div></div><button class="btn">Cancel</button></div><div style="display:flex;gap:8px;align-items:center;font-size:12px"><span style="color:var(--green)"><svg class="i"><use href="#i-checkc"/></svg></span><span style="flex:1">Exported to Movies</span><button class="btn">Show in Finder</button></div></div></div>
+<p class="note">440 pt wide, 600 pt once a social ratio is chosen. 24 pt padding, 16 pt spacing. While a job runs: step, percent and Cancel. At the end: the result, its next step, and Done.</p></section>
+
+<section class="spec"><header><h3>Stitch panel</h3><code>Editor/StitchPanelView.swift</code></header>
+<p class="note" style="padding-top:12px">460 pt wide, list 340 pt high. Clips can be added, dragged into order and removed; each keeps its own edits. Shows the total length. Play Result plays the joined video in the panel, 300 pt high. A clip whose file is missing cannot be added.</p></section>
+
+<h2 id="recording">Recording</h2>
+<section class="spec"><header><h3>Ready bar</h3><code>Recording/ReadyToolbarContentView.swift, RecordingBarControls.swift</code></header>
+<div class="stage desk"><div class="glass"><span class="led" style="background:var(--green)"></span><span style="font-size:13px">Ready</span><span class="d"></span><span class="ib"><svg class="i"><use href="#i-mic"/></svg></span><span class="ib"><svg class="i"><use href="#i-speaker"/></svg></span><span class="ib" style="opacity:.6"><svg class="i"><use href="#i-videooff"/></svg></span><span style="display:inline-flex;gap:2px;align-items:center;height:18px"><i style="width:3px;height:8px;border-radius:9px;background:var(--green)"></i><i style="width:3px;height:13px;border-radius:9px;background:var(--green)"></i><i style="width:3px;height:17px;border-radius:9px;background:var(--green)"></i><i style="width:3px;height:12px;border-radius:9px;background:var(--green)"></i><i style="width:3px;height:7px;border-radius:9px;background:var(--green)"></i></span><span style="font-size:12px;opacity:.8">MacBook Pro Micro…</span><span class="d"></span><span class="ib"><svg class="i"><use href="#i-pen"/></svg></span><span style="background:rgba(255,255,255,.15);border-radius:6px;padding:3px 8px;font-size:13px">Effects</span><span class="d"></span><span class="go" style="display:flex;gap:6px;align-items:center;font-size:13px"><svg class="i"><use href="#i-rec"/></svg>Record</span><span class="ib" style="opacity:.7"><svg class="i"><use href="#i-x"/></svg></span></div></div>
+<p class="note">Glass capsule, 16/8 pt padding, 10 pt spacing, 20 pt dividers. The bars move with the voice, so a dead microphone shows before the recording. Name up to 140 pt. Sits 10% from the top of the screen.</p></section>
+<section class="spec"><header><h3>Recording bar and drawing row</h3><code>Recording/RecordingToolbarContentView.swift, AnnotationToolRow.swift</code></header>
+<div class="stage desk"><div class="glass"><span class="go" style="display:flex;gap:6px;align-items:center;font-size:13px"><svg class="i"><use href="#i-stop"/></svg>Stop</span><span class="led" style="background:var(--red)"></span><span class="mono">2:07</span><span class="ib"><svg class="i"><use href="#i-pause"/></svg></span><span class="d"></span><span class="ib"><svg class="i"><use href="#i-mic"/></svg></span><span class="ib"><svg class="i"><use href="#i-speaker"/></svg></span><span class="ib"><svg class="i"><use href="#i-video"/></svg></span><span class="d"></span><span class="ib" style="background:var(--accent)"><svg class="i"><use href="#i-pen"/></svg></span><span style="background:var(--accent);border-radius:6px;padding:3px 8px;font-size:13px">Effects · 2</span><span class="d"></span><span class="ib"><svg class="i"><use href="#i-more"/></svg></span></div>
+<div class="glass"><span class="go" style="display:flex;gap:6px;align-items:center;font-size:13px"><svg class="i"><use href="#i-stop"/></svg>Stop</span><span style="color:var(--orange)"><svg class="i"><use href="#i-pause"/></svg></span><span class="mono" style="color:var(--orange)">2:07</span><span class="ib"><svg class="i"><use href="#i-play"/></svg></span><span class="ib"><svg class="i"><use href="#i-rewind"/></svg></span></div></div>
+<p class="note">Stop comes first and never moves. Effects: click emphasis, cursor spotlight, zoom on click, keystrokes, teleprompter; the number says how many are on. More holds Discard. Paused changes the icon as well as the colour, and adds rewind. Drawing opens a second row: 8 tools at 24 pt, the chosen one filled; 14 pt colour swatches with a white ring; undo, and Clear as a word.</p></section>
+<section class="spec"><header><h3>Camera bubble</h3><code>Capture/WebcamShape.swift, BubbleLayerBuilder.swift</code></header>
+<div class="stage desk"><div class="cam" style="width:90px;border-radius:50%">Circle</div><div class="cam" style="width:120px;border-radius:18px">Rounded</div><div class="cam" style="width:162px;border-radius:99px">Pill</div></div>
+<p class="note">Sizes 120, 180 (default) and 240 pt. Ratios 1, 1.33 and 1.8. White border at 30%. Click changes the size, right-click the shape.</p></section>
+
+<h2 id="overlays">Overlays</h2>
+<section class="spec"><header><h3>Keystrokes, captions, teleprompter, countdown</h3><code>KeystrokeOverlayWindow, CaptionOverlayView, TeleprompterContentView, CountdownOverlayWindow</code></header>
+<div class="stage desk"><span class="glass" style="border-radius:10px;padding:8px 14px;font:500 18px ui-rounded,system-ui">⌘ ⇧ R</span><span style="background:var(--caption-bg);border-radius:99px;padding:8px 16px;font-size:16px;font-weight:500">Open the <b style="color:#4da3ff">settings</b> window</span><span style="background:rgba(0,0,0,.7);border-radius:12px;padding:16px 24px;font-size:18px;line-height:1.4;max-width:260px">Welcome! Today we set up the project together.</span><span style="font:700 88px/1 ui-rounded,system-ui">3</span></div>
+<p class="note">Keystrokes: 18 pt rounded medium, 14/8 pt padding, 10 pt corners. Captions: 16 pt medium, the current word bold in the accent colour. Teleprompter: 12 pt corners, 36 pt control strip. Countdown: 200 pt bold rounded over <code>dimmingOverlay</code>.</p></section>
+<section class="spec"><header><h3>Region selection</h3><code>Capture/RegionSelectionWindow.swift, Recording/RegionHighlightOverlay.swift</code></header>
+<div class="stage desk"><span style="width:220px;height:110px;border:2px dashed #fff;background:rgba(255,255,255,.1)"></span><span style="width:220px;height:110px;border:1px solid var(--region-border);box-shadow:0 0 0 14px var(--region-dim)"></span></div>
+<p class="note">Selecting: 2 pt dashed white, screen dimmed 30%. Recording: 1 pt <code>regionBorder</code>, <code>regionDim</code> outside.</p></section>
+
+<h2 id="forms">Forms and setup</h2>
+<section class="spec"><header><h3>Permission row</h3><code>App/OnboardingView.swift</code></header>
+<div class="stage"><div class="perm" style="background:var(--granted-bg)"><span style="color:var(--green);font-size:20px"><svg class="i"><use href="#i-mic"/></svg></span><span style="flex:1"><b style="font-size:13px">Microphone</b><br><span style="color:var(--secondary)">Records your voice narration.</span></span><span style="color:var(--green);font-size:18px"><svg class="i"><use href="#i-checkc"/></svg></span></div><div class="perm"><span style="color:var(--secondary);font-size:20px"><svg class="i"><use href="#i-video"/></svg></span><span style="flex:1"><b style="font-size:13px">Camera</b><br><span style="color:var(--secondary)">Shows your webcam as a floating bubble.</span></span><button class="btn pri" style="align-self:start;font-size:11px;padding:3px 10px">Grant</button></div></div></section>
+<section class="spec"><header><h3>Settings rows and labelled slider</h3><code>Settings/, Shared/LabeledSlider.swift</code></header>
+<div class="stage"><div style="width:320px;border-radius:8px;background:var(--quaternary);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:13px">Auto-transcribe after recording<span class="sw2"></span></div><div style="width:260px;font-size:10px"><div style="display:flex;justify-content:space-between;margin-bottom:10px">Brightness<span style="color:var(--accent)">0.6</span></div><div class="slider"></div></div></div>
+<p class="note">Tabs by task: General, Recording, Camera, On-screen, Clean-up, Accounts, Shortcuts. They use <code>Form</code> with <code>.formStyle(.grouped)</code>. A slider value turns accent-coloured when changed; clicking it resets the value.</p></section>
+<section class="spec"><header><h3>Feature card</h3><code>App/FeaturesView.swift</code></header>
+<div class="stage"><div style="width:270px;border-radius:10px;box-shadow:0 1px 2px var(--card-shadow),0 0 0 .5px var(--separator);padding:14px;display:flex;gap:12px;align-items:center"><span style="color:var(--accent);font-size:20px"><svg class="i"><use href="#i-bookmark"/></svg></span><span style="flex:1;font-size:11px;color:var(--secondary)"><b style="font-size:13px;color:var(--label);display:flex;justify-content:space-between">Bookmarks <span style="font-size:10px;font-weight:500;background:var(--quaternary);border-radius:5px;padding:3px 7px">B</span></b>Mark important moments in the timeline.</span></div></div>
+<p class="note">Not clickable, so no hover effect. The badge shows the shortcut the user has set.</p></section>
+
+<h2 id="states">States and messages</h2>
+<div class="tablewrap"><table><thead><tr><th>State<th>Pattern<th>Source</tr></thead><tbody>
+<tr><td>Empty library<td>"Make your first recording", the three ways to record, and the shortcut<td>LibraryEmptyState
+<tr><td>Empty folder or tag, filters without a match<td><code>ContentUnavailableView</code>: what is empty and how to change it, Clear Filters<td>LibraryEmptyState
+<tr><td>No search results<td><code>ContentUnavailableView.search</code><td>LibraryEmptyState
+<tr><td>File moved or deleted<td>"File missing" badge in the library; message instead of the editor<td>VideoCardView, MissingVideoView
+<tr><td>No transcript<td>In the panel: Transcribe, the running spinner, "No speech found", or the error with Try Again<td>EditorSidePanel
+<tr><td>Saving a recording<td>Processing card with spinner and step name, orange<td>ProcessingCardView
+<tr><td>Joining segments<td>Floating panel, 300 × 100 pt, bar and percent<td>ExportProgressWindow
+<tr><td>Exporting, sharing, uploading<td>Step, percent, Cancel; then the result with its next step<td>ExportStatusView
+<tr><td>Finished in the background<td>System notification<td>NotificationService
+<tr><td>Delete videos, folders, tags<td><code>confirmationDialog</code>, titled with the count; videos go to the Trash<td>LibraryContentView, LibrarySidebarView
+<tr><td>Discard a recording<td><code>NSAlert</code>, Cancel is the default<td>DiscardConfirmationWindow
+<tr><td>Recording stopped early, could not resume or save<td><code>NSAlert</code>: what happened, what was saved, where it is<td>RecordingCoordinator+Alerts
+<tr><td>Quit while recording<td><code>NSAlert</code>: Stop and Save, Keep Recording<td>RecordingCoordinator+Alerts
+<tr><td>Unfinished recording found at launch<td><code>NSAlert</code>: Recover, Not Now, Delete<td>RecordingCoordinator+Alerts
+</tbody></table></div>
+
+<h2 id="layout">Window sizes</h2>
+<div class="tablewrap"><table><thead><tr><th>Window<th>Size, pt<th>Window<th>Size, pt</tr></thead><tbody>
+<tr><td>Library and editor<td>1100 × 700, resizable<td>Settings<td>600 × 480
+<tr><td>Features<td>80% of the screen<td>Welcome<td>820 × 620
+<tr><td>"You're all set" card<td>480 × 440<td>Rewind picker<td>340 wide
+<tr><td>About<td>420 × 360<td>Share sheet, Stitch panel<td>440 or 600 wide, 460 wide
+</tbody></table></div>
+
+<h2 id="shortcuts">Shortcuts</h2>
+<div class="tablewrap"><table><thead><tr><th>Where<th>Keys<th>Action</tr></thead><tbody>
+<tr><td>Anywhere<td>⇧⌘R<td>Start, confirm, stop. The first three can be changed in Settings
+<tr><td>Anywhere<td>⇧⌘P<td>Pause, resume
+<tr><td>Anywhere<td>⇧⌘T<td>Teleprompter scroll
+<tr><td>Menu bar<td>⌘L &nbsp; ⌘,<td>Library, Settings
+<tr><td>Library, selecting<td>⌘-click &nbsp; ⌘⌫<td>Select a video, move to Trash
+<tr><td>Editor<td>Space &nbsp; J K L<td>Play, shuttle
+<tr><td>Editor<td>← → &nbsp; Home End<td>One frame, start and end
+<tr><td>Editor<td>I &nbsp; O &nbsp; B<td>Start a cut, end it, bookmark
+<tr><td>Editor<td>⌘Z &nbsp; ⇧⌘Z &nbsp; ⌘[<td>Undo, redo, back
+</tbody></table></div>
+
+<h2 id="gaps">Known gaps</h2>
+<ul>
+<li><code>Recording/BubbleControlPill.swift</code> and <code>Annotations/AnnotationToolbarPanel.swift</code> are never shown in the app, so they are not documented here.</li>
+<li>Many colours are written inline (<code>.green</code>, <code>Color.orange.opacity(0.25)</code>) instead of named by meaning in <code>Theme.swift</code>; the timeline is done.</li>
+<li>The bars, library, editor and settings were compared with the running app in dark mode. Overlays, camera bubble and light mode were drawn from the code.</li>
+<li>The waveform hides steady loud sound, because its noise filter treats it as hum.</li>
+</ul>
+</main></div>
+<script>
+const $=s=>document.querySelector(s), T=TOKENS, root=document.documentElement;
+const vars=[...T.system,...T.status,...T.theme];
+root.style.cssText=vars.map(t=>`--${t[1]}:light-dark(${t[2]},${t[3]})`).join(';');
+$('#upd').textContent='Last updated '+T.updated;
+const sw=(l,d)=>`<span class="sw"><span><i style="--c:${l}"></i></span><span><i style="--c:${d}"></i></span></span>`;
+const table=(id,head,rows)=>$(id).innerHTML=`<thead><tr>${head.map(h=>`<th>${h}`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}`).join('')}</tr>`).join('')}</tbody>`;
+const h4=['Light, dark','Name','Values','Used for'];
+table('#t-system',h4,T.system.map(t=>[sw(t[2],t[3]),`<code>${t[0]}</code>`,`<code>${t[2]}<br>${t[3]}</code>`,t[5]]));
+table('#t-status',h4,T.status.map(t=>[sw(t[2],t[3]),`<code>${t[4]}</code>`,`<code>${t[2]}<br>${t[3]}</code>`,t[5]]));
+table('#t-theme',h4,T.theme.map(t=>[sw(t[2],t[3]),`<code>${t[0]}</code>`,`<code>${t[2]}<br>${t[3]}</code>`,t[4]]));
+const dots=(id,a)=>$(id).innerHTML=a.map(([n,h])=>`<div class="dot"><i style="background:${h}"></i>${n}<br><code>${h}</code></div>`).join('');
+dots('#tags',T.tags);dots('#strokes',T.strokes);
+table('#t-type',['Sample','Style','Size','Used for'],T.type.map(t=>[`<span style="font-size:${t[1]}px;font-weight:${t[2]};${t[4]?'font-family:ui-monospace,Menlo,monospace':''}">${t[4]?'12:34.56':'Record your screen'}</span>`,`<code>${t[0]}</code>`,t[1]+' pt',t[3]]));
+$('#typefixed').textContent=T.typeFixed;
+table('#t-space',['','Points','Uses','Typical use'],T.spacing.map(s=>[`<div class="bar" style="width:${s[0]*4}px"></div>`,s[0],s[1],s[2]]));
+table('#t-radius',['','Points','Used for'],T.radius.map(r=>[`<div class="rad" style="border-radius:${r[0]}px"></div>`,r[0]>99?'Capsule':r[0],r[1]]));
+table('#t-motion',['Name','Timing','Used for'],T.motion.map(m=>[m[0],`<code>${m[1]}</code>`,m[2]]));
+document.querySelectorAll('.themebar button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.t==='');b.onclick=()=>{root.dataset.theme=b.dataset.t;document.querySelectorAll('.themebar button').forEach(o=>o.setAttribute('aria-pressed',o===b))}});
+</script>
+</body>
+</html>

@@ -32,7 +32,7 @@ final class GoogleAuthService {
 
     func signIn() {
         guard GoogleAuthConfig.isConfigured else {
-            authError = "OAuth Client ID not configured. Set it in Settings > Cloud."
+            authError = "Google Drive is not available in this build."
             logger.error("Sign-in attempted without configured client ID")
             return
         }

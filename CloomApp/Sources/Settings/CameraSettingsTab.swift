@@ -1,7 +1,9 @@
 import SwiftUI
+import AVFoundation
 import CoreImage
 
-struct WebcamSettingsTab: View {
+struct CameraSettingsTab: View {
+    @AppStorage(UserDefaultsKeys.recordingCameraDeviceID) private var cameraDeviceID: String = ""
     @AppStorage(UserDefaultsKeys.webcamBrightness) private var webcamBrightness: Double = 0
     @AppStorage(UserDefaultsKeys.webcamContrast) private var webcamContrast: Double = 1
     @AppStorage(UserDefaultsKeys.webcamSaturation) private var webcamSaturation: Double = 1
@@ -13,6 +15,7 @@ struct WebcamSettingsTab: View {
     @AppStorage(UserDefaultsKeys.webcamFrame) private var webcamFrameRaw: String = "none"
     @AppStorage(UserDefaultsKeys.webcamMirrorEnabled) private var webcamMirrorEnabled: Bool = true
 
+    @State private var cameras: [AVCaptureDevice] = []
     @State private var previewImage: NSImage?
     @State private var cameraService: CameraService?
     @State private var imageAdjuster = WebcamImageAdjuster()
@@ -79,6 +82,14 @@ struct WebcamSettingsTab: View {
                 }
                 .animation(.easeInOut(duration: 0.3), value: webcamShapeRaw)
                 .animation(.easeInOut(duration: 0.2), value: webcamFrameRaw)
+
+                Picker("Camera", selection: $cameraDeviceID) {
+                    Text("System Default").tag("")
+                    ForEach(cameras, id: \.uniqueID) { device in
+                        Text(device.localizedName).tag(device.uniqueID)
+                    }
+                }
+                .labelsHidden()
 
                 // Shape picker
                 VStack(alignment: .leading, spacing: 4) {
@@ -192,7 +203,14 @@ struct WebcamSettingsTab: View {
                 .padding()
             }
         }
-        .onAppear { startPreview() }
+        .onAppear {
+            cameras = CameraService.availableCameras()
+            startPreview()
+        }
+        .onChange(of: cameraDeviceID) {
+            stopPreview()
+            startPreview()
+        }
         .onDisappear { stopPreview() }
         .onChange(of: webcamBrightness) { _, _ in updateAdjuster() }
         .onChange(of: webcamContrast) { _, _ in updateAdjuster() }
@@ -239,7 +257,7 @@ struct WebcamSettingsTab: View {
     }
 
     private func startPreview() {
-        let cam = CameraService()
+        let cam = CameraService(deviceID: cameraDeviceID)
         cam.onFrame = { [ciContext] _, ciImage in
             let adjusted = imageAdjuster.apply(to: ciImage)
             // Flip horizontally if mirror is enabled

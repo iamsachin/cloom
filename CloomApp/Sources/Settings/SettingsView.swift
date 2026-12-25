@@ -9,20 +9,20 @@ struct SettingsView: View {
             RecordingSettingsTab()
                 .tabItem { Label("Recording", systemImage: "record.circle") }
 
-            WebcamSettingsTab()
-                .tabItem { Label("Webcam", systemImage: "camera.fill") }
+            CameraSettingsTab()
+                .tabItem { Label("Camera", systemImage: "camera.fill") }
+
+            OnScreenSettingsTab()
+                .tabItem { Label("On-screen", systemImage: "macwindow.on.rectangle") }
+
+            CleanUpSettingsTab()
+                .tabItem { Label("Clean-up", systemImage: "wand.and.sparkles") }
+
+            AccountsSettingsTab()
+                .tabItem { Label("Accounts", systemImage: "person.crop.circle") }
 
             ShortcutsSettingsTab()
                 .tabItem { Label("Shortcuts", systemImage: "keyboard") }
-
-            AISettingsTab()
-                .tabItem { Label("AI", systemImage: "sparkle") }
-
-            CloudSettingsTab()
-                .tabItem { Label("Cloud", systemImage: "icloud") }
-
-            AboutSettingsTab()
-                .tabItem { Label("About", systemImage: "info.circle") }
         }
         .frame(width: 600, height: 480)
     }

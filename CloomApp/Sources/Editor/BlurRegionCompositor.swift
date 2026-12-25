@@ -1,56 +1,14 @@
-import AVFoundation
 import CoreImage
 import CoreImage.CIFilterBuiltins
-import os.log
 
-private let logger = Logger(subsystem: "com.cloom.app", category: "BlurRegionCompositor")
-
-/// Builds an AVVideoComposition that applies blur/redaction CIFilters
-/// to specified regions of each frame based on time ranges.
+/// Blurs or redacts regions of a frame.
 enum BlurRegionCompositor {
-
-    /// Creates a video composition that blurs specified regions per frame.
-    /// Regions are time-aware: only active regions for the current frame time are applied.
-    static func buildVideoComposition(
-        for asset: AVAsset,
-        regions: [BlurRegion],
-        sourceSize: CGSize
-    ) async throws -> AVVideoComposition {
-        let tracks = try await asset.loadTracks(withMediaType: .video)
-        guard let videoTrack = tracks.first else {
-            throw NSError(domain: "BlurRegionCompositor", code: -1,
-                          userInfo: [NSLocalizedDescriptionKey: "No video track found"])
-        }
-
-        let naturalSize = try await videoTrack.load(.naturalSize)
-        let size = naturalSize.width > 0 ? naturalSize : sourceSize
-
-        let videoComposition = try await AVVideoComposition(
-            applyingFiltersTo: asset,
-            applier: { params in
-                let frameTimeMs = Int64(params.compositionTime.seconds * 1000)
-                var image = params.sourceImage
-
-                // Apply each active blur region
-                for region in regions where frameTimeMs >= region.startMs && frameTimeMs <= region.endMs {
-                    image = applyBlur(to: image, region: region, videoSize: size)
-                }
-
-                return AVCIImageFilteringResult(resultImage: image, ciContext: SharedCIContext.instance)
-            }
-        )
-
-        logger.info("Blur composition: \(regions.count) regions on \(size.width)x\(size.height)")
-
-        return videoComposition
-    }
-
     // MARK: - Per-Region Blur Application
 
     /// Applies a single blur region to the source image.
     /// Coordinates are normalized (0–1) and converted to pixel coordinates.
     /// CIImage uses bottom-left origin, so Y is flipped from screen-space.
-    private static func applyBlur(
+    static func applyBlur(
         to source: CIImage,
         region: BlurRegion,
         videoSize: CGSize

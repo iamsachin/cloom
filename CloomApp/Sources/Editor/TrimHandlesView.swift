@@ -4,68 +4,76 @@ struct TrimHandlesView: View {
     let editorState: EditorState
     let timelineWidth: CGFloat
 
-    private let handleWidth: CGFloat = 10
+    static let space = "timeline"
+    private let handleWidth: CGFloat = 12
+    private let grabWidth: CGFloat = 24
+    private let shortestMs: Int64 = 100
 
-    private var trimStartFraction: CGFloat {
-        guard editorState.durationMs > 0 else { return 0 }
-        return CGFloat(editorState.edl.trimStartMs) / CGFloat(editorState.durationMs)
-    }
+    /// Where the dragged handle was, so it follows the pointer without jumping to it.
+    @State private var dragOriginMs: Int64?
 
-    private var trimEndFraction: CGFloat {
-        guard editorState.durationMs > 0 else { return 1 }
-        let endMs = editorState.edl.trimEndMs > 0 ? editorState.edl.trimEndMs : editorState.durationMs
-        return CGFloat(endMs) / CGFloat(editorState.durationMs)
-    }
+    private var startMs: Int64 { editorState.edl.trimStartMs }
+    private var endMs: Int64 { editorState.trimEndMs }
 
     var body: some View {
-        GeometryReader { geometry in
-            let height = geometry.size.height
+        let start = position(startMs)
+        let end = position(endMs)
 
-            ZStack(alignment: .leading) {
-                // Grayed out: before trim start
-                if trimStartFraction > 0 {
-                    Rectangle()
-                        .fill(Color.trimExcluded)
-                        .frame(width: trimStartFraction * timelineWidth, height: height)
-                }
-
-                // Grayed out: after trim end
-                if trimEndFraction < 1 {
-                    Rectangle()
-                        .fill(Color.trimExcluded)
-                        .frame(width: (1 - trimEndFraction) * timelineWidth, height: height)
-                        .offset(x: trimEndFraction * timelineWidth)
-                }
-
-                // Left trim handle
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.yellow)
-                    .frame(width: handleWidth, height: height)
-                    .offset(x: trimStartFraction * timelineWidth - handleWidth / 2)
-                    .gesture(
-                        DragGesture()
-                            .onChanged { value in
-                                let fraction = max(0, min(trimEndFraction - 0.01, value.location.x / timelineWidth))
-                                let ms = Int64(Double(editorState.durationMs) * fraction)
-                                editorState.setTrimStart(ms: ms)
-                            }
-                    )
-
-                // Right trim handle
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.yellow)
-                    .frame(width: handleWidth, height: height)
-                    .offset(x: trimEndFraction * timelineWidth - handleWidth / 2)
-                    .gesture(
-                        DragGesture()
-                            .onChanged { value in
-                                let fraction = max(trimStartFraction + 0.01, min(1, value.location.x / timelineWidth))
-                                let ms = Int64(Double(editorState.durationMs) * fraction)
-                                editorState.setTrimEnd(ms: ms)
-                            }
-                    )
+        ZStack(alignment: .leading) {
+            Group {
+                Rectangle().fill(Color.trimExcluded).frame(width: max(0, start))
+                Rectangle().fill(Color.trimExcluded).frame(width: max(0, timelineWidth - end)).offset(x: end)
             }
+            .allowsHitTesting(false)
+
+            // Drawn inside the kept part, so they are whole at 0:00 and at the end
+            handle("Trim start", barX: start, origin: startMs, set: setStart)
+            handle("Trim end", barX: end - handleWidth, origin: endMs, set: setEnd)
         }
-        .allowsHitTesting(true)
+    }
+
+    private func handle(_ label: String, barX: CGFloat, origin: Int64, set: @escaping (Int64) -> Void) -> some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(Color.timelineTrim)
+            .overlay { Capsule().fill(.black.opacity(0.45)).frame(width: 2, height: 24) }
+            .frame(width: handleWidth)
+            .frame(width: grabWidth)
+            .contentShape(Rectangle())
+            .pointerStyle(.columnResize)
+            .gesture(dragGesture(origin: origin, set: set))
+            .help(label)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityValue(origin.formattedDuration)
+            .accessibilityAdjustableAction { direction in
+                set(origin + (direction == .increment ? 1000 : -1000))
+                editorState.undoManager.endDrag()
+            }
+            .offset(x: barX - (grabWidth - handleWidth) / 2)
+    }
+
+    private func dragGesture(origin: Int64, set: @escaping (Int64) -> Void) -> some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.space))
+            .onChanged { value in
+                let from = dragOriginMs ?? origin
+                dragOriginMs = from
+                set(from + Int64(value.translation.width / timelineWidth * CGFloat(editorState.durationMs)))
+            }
+            .onEnded { _ in
+                dragOriginMs = nil
+                editorState.undoManager.endDrag()
+            }
+    }
+
+    private func setStart(_ ms: Int64) {
+        editorState.setTrimStart(ms: max(0, min(ms, endMs - shortestMs)))
+    }
+
+    private func setEnd(_ ms: Int64) {
+        editorState.setTrimEnd(ms: min(editorState.durationMs, max(ms, startMs + shortestMs)))
+    }
+
+    private func position(_ ms: Int64) -> CGFloat {
+        CGFloat(ms) / CGFloat(max(1, editorState.durationMs)) * timelineWidth
     }
 }

@@ -9,12 +9,14 @@ private let logger = Logger(subsystem: "com.cloom.app", category: "RecordingCoor
 extension RecordingCoordinator {
 
     func pauseRecording() {
-        guard case .recording(let startedAt) = state else { return }
+        guard case .recording(let startedAt) = state, !isCaptureBusy else { return }
 
         let pausedAt = Date()
+        isCaptureBusy = true
         state = .paused(startedAt: startedAt, pausedAt: pausedAt)
 
         Task {
+            defer { isCaptureBusy = false }
             do {
                 try await captureService.stopCapture()
             } catch {
@@ -23,15 +25,13 @@ extension RecordingCoordinator {
 
             // Capture segment duration for rewind calculations
             await loadCurrentSegmentDuration()
-
-            showPausedToolbar(startedAt: startedAt)
         }
     }
 
     func resumeRecording() {
-        guard case .paused(let startedAt, let pausedAt) = state else { return }
+        guard case .paused(let startedAt, let pausedAt) = state, !isCaptureBusy else { return }
 
-        pausedDuration += Date().timeIntervalSince(pausedAt)
+        isCaptureBusy = true
         segmentIndex += 1
         recordingMetrics?.reportSegment()
 
@@ -60,6 +60,7 @@ extension RecordingCoordinator {
         let activeRenderer = self.annotationRenderer
 
         Task {
+            defer { isCaptureBusy = false }
             do {
                 try await startCaptureWithCurrentConfig(
                     outputURL: segmentURL,
@@ -68,11 +69,14 @@ extension RecordingCoordinator {
                     compositor: activeCompositor,
                     annotationRenderer: activeRenderer
                 )
+                pausedDuration += Date().timeIntervalSince(pausedAt)
                 state = .recording(startedAt: startedAt)
-                showRecordingToolbar(startedAt: startedAt)
             } catch {
                 logger.error("Failed to resume capture: \(error)")
-                state = .idle
+                // Still paused: drop only the empty segment so the rest can be saved.
+                segments.removeAll { $0.url == segmentURL }
+                try? FileManager.default.removeItem(at: segmentURL)
+                showResumeFailedAlert(error: error)
             }
         }
     }

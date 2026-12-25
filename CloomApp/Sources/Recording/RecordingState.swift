@@ -29,6 +29,22 @@ enum RecordingState: Equatable {
         isRecording || isPaused || isRewinding
     }
 
+    /// Seconds recorded so far; stands still while paused.
+    func elapsed(at now: Date, minus pausedDuration: TimeInterval) -> TimeInterval {
+        switch self {
+        case .recording(let startedAt):
+            max(0, now.timeIntervalSince(startedAt) - pausedDuration)
+        case .paused(let startedAt, let pausedAt), .rewinding(let startedAt, let pausedAt):
+            max(0, pausedAt.timeIntervalSince(startedAt) - pausedDuration)
+        default: 0
+        }
+    }
+
+    var isCountingDown: Bool {
+        if case .countdown = self { return true }
+        return false
+    }
+
     var isIdle: Bool {
         self == .idle
     }

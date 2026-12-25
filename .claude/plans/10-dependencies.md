@@ -17,11 +17,11 @@
 
 | Crate | Version | Purpose |
 |-------|---------|---------|
-| `uniffi` | 0.31 (cli feature) | FFI bindings generation (proc macros) |
+| `uniffi` | 0.33 (cli feature) | FFI bindings generation (proc macros) |
 | `serde` + `serde_json` | 1.x | Serialization (API responses) |
 | `tokio` | 1.x (rt-multi-thread) | Async runtime (AI API calls) |
 | `reqwest` | 0.12 (json, multipart, rustls-tls) | HTTP client for OpenAI APIs |
-| `symphonia` | 0.5 (aac, isomp4) | Audio decoding (AAC/M4A from MP4 containers) |
+| `symphonia` | 0.6 (aac, isomp4) | Audio decoding (AAC/M4A from MP4 containers) |
 | `thiserror` | 2.x | Error type derive macros |
 | `uuid` | 1.x | Chapter ID generation |
 
@@ -79,10 +79,10 @@
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `GoogleSignIn` | 8.0+ | Google OAuth for Drive uploads |
+| `GoogleSignIn` | 10.1+ | Google OAuth for Drive uploads |
 | `LaunchAtLogin` | 1.1+ | SMAppService wrapper for login item |
-| `KeyboardShortcuts` | 2.0+ | Global keyboard shortcut recording UI |
-| `Sparkle` | 2.6+ | In-app auto-updates (appcast + EdDSA verification + install + relaunch) |
+| `KeyboardShortcuts` | 3.1+ | Global keyboard shortcut recording UI |
+| `Sparkle` | 2.11+ | In-app auto-updates (appcast + EdDSA verification + install + relaunch) |
 
 ## macOS Info.plist Keys
 

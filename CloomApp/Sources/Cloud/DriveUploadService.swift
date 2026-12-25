@@ -6,6 +6,7 @@ private let logger = Logger(subsystem: "com.cloom.app", category: "DriveUpload")
 actor DriveUploadService {
     enum UploadError: LocalizedError {
         case notAuthenticated
+        case alreadyUploading
         case fileNotFound
         case initiationFailed(Int)
         case uploadFailed(String)
@@ -13,7 +14,8 @@ actor DriveUploadService {
 
         var errorDescription: String? {
             switch self {
-            case .notAuthenticated: "Not authenticated with Google"
+            case .notAuthenticated: "Connect your Google account in Settings > Accounts."
+            case .alreadyUploading: "This video is already being uploaded."
             case .fileNotFound: "Video file not found"
             case .initiationFailed(let code): "Upload initiation failed (HTTP \(code))"
             case .uploadFailed(let msg): "Upload failed: \(msg)"
@@ -141,7 +143,8 @@ actor DriveUploadService {
 
         let (_, response) = try await URLSession.shared.data(for: request)
         guard let httpResp = response as? HTTPURLResponse,
-              httpResp.statusCode == 204 || httpResp.statusCode == 200 else {
+              // 404: someone already removed it in Drive
+              [200, 204, 404].contains(httpResp.statusCode) else {
             throw UploadError.uploadFailed("Delete failed")
         }
     }

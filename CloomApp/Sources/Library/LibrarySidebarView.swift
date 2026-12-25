@@ -11,26 +11,27 @@ enum SidebarSelection: Hashable {
 }
 
 struct LibrarySidebarView: View {
-    @Query private var allVideos: [VideoRecord]
-    @Query(sort: \FolderRecord.name) private var allFolders: [FolderRecord]
+    @Query var allVideos: [VideoRecord]
+    @Query(sort: \FolderRecord.name) var allFolders: [FolderRecord]
     @Query(sort: \TagRecord.name) private var allTags: [TagRecord]
     @Binding var selection: SidebarSelection?
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.modelContext) var modelContext
 
     @State private var renamingFolderID: String?
     @State private var renamingFolderName: String = ""
     @State private var showNewFolderAlert = false
-    @State private var newFolderName = ""
-    @State private var newFolderParentID: String?
+    @State var newFolderName = ""
+    @State var newFolderParentID: String?
     @State private var showDeleteFolderConfirmation = false
-    @State private var folderToDelete: FolderRecord?
+    @State var folderToDelete: FolderRecord?
 
     // Tags
     @State private var showNewTagSheet = false
+    @State private var editingTag: TagRecord?
     @State private var renamingTagID: String?
     @State private var renamingTagName: String = ""
     @State private var showDeleteTagConfirmation = false
-    @State private var tagToDelete: TagRecord?
+    @State var tagToDelete: TagRecord?
 
     // Drag-and-drop
     @State private var dropTargetFolderID: String?
@@ -88,9 +89,12 @@ struct LibrarySidebarView: View {
                         showNewFolderAlert = true
                     } label: {
                         Image(systemName: "plus")
-                            .font(.caption)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .help("New Folder")
+                    .accessibilityLabel("New Folder")
                 }
                 .padding(.trailing, 4)
             }
@@ -108,9 +112,12 @@ struct LibrarySidebarView: View {
                         showNewTagSheet = true
                     } label: {
                         Image(systemName: "plus")
-                            .font(.caption)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .help("New Tag")
+                    .accessibilityLabel("New Tag")
                 }
                 .padding(.trailing, 4)
             }
@@ -156,6 +163,9 @@ struct LibrarySidebarView: View {
         }
         .sheet(isPresented: $showNewTagSheet) {
             TagEditorView(mode: .create)
+        }
+        .sheet(item: $editingTag) { tag in
+            TagEditorView(mode: .edit(tag))
         }
     }
 
@@ -262,86 +272,12 @@ struct LibrarySidebarView: View {
             renamingTagName = tag.name
         }
         Button("Edit Tag...") {
-            showNewTagSheet = true // Will need to set editing tag
+            editingTag = tag
         }
         Divider()
         Button("Delete", role: .destructive) {
             tagToDelete = tag
             showDeleteTagConfirmation = true
         }
-    }
-
-    // MARK: - Actions
-
-    private func createFolder() {
-        guard !newFolderName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        let folder = FolderRecord(name: newFolderName.trimmingCharacters(in: .whitespaces))
-        if let parentID = newFolderParentID,
-           let parent = allFolders.first(where: { $0.id == parentID }) {
-            folder.parent = parent
-        }
-        modelContext.insert(folder)
-        do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-    }
-
-    private func performDeleteFolder() {
-        guard let folder = folderToDelete else { return }
-        // Orphan videos
-        for video in folder.videos {
-            video.folder = nil
-        }
-        // Orphan children's videos recursively
-        orphanVideosRecursively(folder)
-        if selection == .folder(folder.id) {
-            selection = .allVideos
-        }
-        modelContext.delete(folder)
-        do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-        folderToDelete = nil
-    }
-
-    private func orphanVideosRecursively(_ folder: FolderRecord) {
-        for video in folder.videos {
-            video.folder = nil
-        }
-        for child in folder.children {
-            orphanVideosRecursively(child)
-        }
-    }
-
-    private func moveVideos(ids: [String], to folder: FolderRecord?) {
-        let idSet = Set(ids)
-        for video in allVideos where idSet.contains(video.id) {
-            video.folder = folder
-        }
-        do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-    }
-
-    private func performDeleteTag() {
-        guard let tag = tagToDelete else { return }
-        // Remove tag from all videos
-        for video in tag.videos {
-            video.tags.removeAll { $0.id == tag.id }
-        }
-        if selection == .tag(tag.id) {
-            selection = .allVideos
-        }
-        modelContext.delete(tag)
-        do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-        tagToDelete = nil
-    }
-}
-
-// MARK: - Color Extension
-
-extension Color {
-    init(hex: String) {
-        let hex = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-        var rgb: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&rgb)
-        let r = Double((rgb >> 16) & 0xFF) / 255.0
-        let g = Double((rgb >> 8) & 0xFF) / 255.0
-        let b = Double(rgb & 0xFF) / 255.0
-        self.init(red: r, green: g, blue: b)
     }
 }

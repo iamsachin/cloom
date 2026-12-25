@@ -36,12 +36,20 @@ struct VideoCardView: View {
                 VStack {
                     HStack {
                         Spacer()
-                        if AIProcessingTracker.shared.isProcessing(video.id) {
+                        if !FileManager.default.fileExists(atPath: video.filePath) {
+                            Label("File missing", systemImage: "exclamationmark.triangle.fill")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(Color.durationBadge, in: RoundedRectangle(cornerRadius: 4))
+                                .padding(6)
+                        } else if AIProcessingTracker.shared.isProcessing(video.id) {
                             HStack(spacing: 4) {
                                 ProgressView()
                                     .controlSize(.mini)
                                 Text("Transcribing")
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(.system(size: 11, weight: .medium))
                             }
                             .foregroundStyle(.white)
                             .padding(.horizontal, 6)
@@ -74,6 +82,8 @@ struct VideoCardView: View {
                     }
                 }
             }
+            // Otherwise it stretches when the card beside it is taller
+            .fixedSize(horizontal: false, vertical: true)
             .clipped()
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10))
 
@@ -85,33 +95,18 @@ struct VideoCardView: View {
                     .foregroundStyle(.primary)
 
                 HStack(spacing: 4) {
-                    CloudStatusBadgeView(videoId: video.id, uploadStatus: video.uploadStatus ?? "")
-
-                    Spacer()
-
-                    Text(relativeTime(from: video.createdAt))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                    Text("\(video.createdAt.libraryLabel()) · \(formattedFileSize(video.fileSizeBytes))")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    CloudStatusBadgeView(videoId: video.id, uploadStatus: video.uploadStatus ?? "", iconFontSize: 11)
                 }
 
                 if let summary = video.summary, !summary.isEmpty {
                     Text(summary)
-                        .font(.caption2)
+                        .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .help(summary)
-                }
-
-                // Metadata chips
-                HStack(spacing: 4) {
-                    metadataChip("\(video.width)x\(video.height)", color: .blue)
-                    metadataChip(formattedFileSize(video.fileSizeBytes), color: .green)
-                }
-                HStack(spacing: 4) {
-                    if let raw = video.recordingQuality, let q = VideoQuality(rawValue: raw) {
-                        metadataChip(q.label, color: .purple)
-                    }
-                    metadataChip(video.recordingType == "screenAndWebcam" ? "Screen+Cam" : "Screen", color: .orange)
                 }
 
                 // Tag pills
@@ -123,6 +118,7 @@ struct VideoCardView: View {
             .padding(.top, 8)
             .padding(.bottom, 10)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(.background, in: RoundedRectangle(cornerRadius: 10))
         .shadow(color: isHovered ? .cardShadowHover : .cardShadow, radius: isHovered ? 4 : 2, y: isHovered ? 2 : 1)
         .brightness(isHovered ? 0.02 : 0)
@@ -145,6 +141,7 @@ struct VideoCardView: View {
             }
         }
         .help(videoTooltip)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(video.title), \(video.durationMs.formattedDuration)")
     }
 
@@ -162,10 +159,10 @@ struct VideoCardView: View {
             }
             if remaining > 0 {
                 Text("+\(remaining)")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
-                    .padding(.vertical, 1.5)
+                    .padding(.vertical, 3)
                     .background(.quaternary, in: Capsule())
             }
         }
@@ -176,13 +173,13 @@ struct VideoCardView: View {
         let pill = HStack(spacing: 3) {
             Circle()
                 .fill(Color(hex: tag.color))
-                .frame(width: 5, height: 5)
+                .frame(width: 6, height: 6)
             Text(tag.name)
-                .font(.system(size: 9))
+                .font(.system(size: 11))
                 .lineLimit(1)
         }
         .padding(.horizontal, 5)
-        .padding(.vertical, 1.5)
+        .padding(.vertical, 3)
         .background(Color(hex: tag.color).opacity(0.12), in: Capsule())
 
         if let onTagTap {
@@ -196,16 +193,6 @@ struct VideoCardView: View {
         } else {
             pill
         }
-    }
-
-    @ViewBuilder
-    private func metadataChip(_ text: String, color: Color) -> some View {
-        Text(text)
-            .font(.system(size: 9, weight: .medium))
-            .foregroundStyle(color)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
     }
 
     private var videoTooltip: String {
@@ -226,17 +213,6 @@ struct VideoCardView: View {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         return formatter.string(fromByteCount: bytes)
-    }
-
-    private func relativeTime(from date: Date) -> String {
-        let seconds = Int(-date.timeIntervalSinceNow)
-        if seconds < 60 { return "<1 min" }
-        let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes) min" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours) hr" }
-        let days = hours / 24
-        return "\(days) day\(days == 1 ? "" : "s")"
     }
 
     // MARK: - Hover Preview

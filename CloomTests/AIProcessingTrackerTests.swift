@@ -19,6 +19,21 @@ struct AIProcessingTrackerTests {
         #expect(tracker.isProcessing("video-1") == false)
     }
 
+    @Test @MainActor func failureIsKeptUntilTheNextRun() {
+        let tracker = AIProcessingTracker()
+        tracker.startProcessing("video-1")
+        tracker.stopProcessing("video-1", failure: "No key")
+        #expect(tracker.isProcessing("video-1") == false)
+        #expect(tracker.failures["video-1"] == "No key")
+
+        tracker.startProcessing("video-1")
+        #expect(tracker.failures["video-1"] == nil)
+    }
+
+    @Test func coreErrorsShowOnlyTheirMessage() {
+        #expect(AIOrchestrator.describe(CloomError.ApiError(msg: "Quota used up")) == "Quota used up")
+    }
+
     @Test @MainActor func isProcessingUnknownID() {
         let tracker = AIProcessingTracker()
         #expect(tracker.isProcessing("nonexistent") == false)

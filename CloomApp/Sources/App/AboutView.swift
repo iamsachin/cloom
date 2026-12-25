@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AboutSettingsTab: View {
+struct AboutView: View {
     @EnvironmentObject private var sparkleUpdater: SparkleUpdater
 
     var body: some View {
@@ -16,7 +16,7 @@ struct AboutSettingsTab: View {
             footerText
         }
         .padding(30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(width: 420, height: 360)
     }
 
     // MARK: - Sections
@@ -66,7 +66,7 @@ struct AboutSettingsTab: View {
     private var footerText: some View {
         Text("Open-source screen recorder for macOS")
             .font(.caption)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
     }
 
     private var currentVersion: String {

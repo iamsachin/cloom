@@ -40,7 +40,7 @@ struct ReframePresetButtons: View {
                 if let preset {
                     Text(preset.platformLabel)
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -123,7 +123,7 @@ struct ReframePreviewColumn: View {
 
                 Text("Drag crosshair to adjust focus")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
     }

@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import Cloom
 
-@Suite("Menu Bar Hint")
+@Suite("Menu Bar Hint", .serialized)
 struct MenuBarHintTests {
 
     @Test func defaultsKeyExists() {

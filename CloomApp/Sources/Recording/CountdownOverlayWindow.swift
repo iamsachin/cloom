@@ -1,11 +1,12 @@
 import SwiftUI
 import AppKit
+import KeyboardShortcuts
 
 @MainActor
 final class CountdownOverlayWindow {
     private var panel: NSPanel?
 
-        func show(count: Int) {
+    func show(count: Int) {
         if panel == nil {
             createFullScreenPanel()
         }
@@ -65,6 +66,22 @@ private struct CountdownContentView: View {
                 .foregroundStyle(.white)
                 .contentTransition(.numericText())
                 .animation(.easeInOut(duration: 0.3), value: count)
+
+            CountdownCancelHint()
+                .offset(y: 160)
+        }
+    }
+}
+
+private struct CountdownCancelHint: View {
+    var body: some View {
+        if let shortcut = KeyboardShortcuts.Name.toggleRecording.displayString {
+            Text("Press \(shortcut) to cancel")
+                .font(.title3)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.black.opacity(0.55), in: .capsule)
         }
     }
 }
@@ -101,6 +118,13 @@ private struct CountdownRegionContentView: View {
                     .position(x: holeRect.midX, y: holeRect.midY)
                     .contentTransition(.numericText())
                     .animation(.easeInOut(duration: 0.3), value: count)
+
+                // Below the region, or above it when it reaches the bottom of the screen
+                CountdownCancelHint()
+                    .position(
+                        x: holeRect.midX,
+                        y: holeRect.maxY + 50 < geo.size.height ? holeRect.maxY + 28 : max(28, holeRect.minY - 28)
+                    )
             }
         }
         .ignoresSafeArea()

@@ -1,6 +1,6 @@
 # FFI Boundary (Swift ↔ Rust via UniFFI)
 
-## Technology: UniFFI 0.31 (Mozilla)
+## Technology: UniFFI 0.33 (Mozilla)
 
 - Generates idiomatic Swift bindings from Rust interface definitions
 - Uses `#[uniffi::export]` proc macros exclusively (no UDL files)

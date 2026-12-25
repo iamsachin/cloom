@@ -4,6 +4,7 @@ import LaunchAtLogin
 struct GeneralSettingsTab: View {
     @AppStorage(UserDefaultsKeys.notificationsEnabled) private var notificationsEnabled: Bool = true
     @AppStorage(UserDefaultsKeys.appearanceMode) private var appearanceMode: String = "system"
+    @AppStorage(UserDefaultsKeys.openLibraryAfterRecording) private var openLibraryAfterRecording: Bool = true
     @EnvironmentObject var permissionChecker: PermissionChecker
     @Environment(\.openWindow) private var openWindow
 
@@ -12,6 +13,8 @@ struct GeneralSettingsTab: View {
             LaunchAtLogin.Toggle()
 
             Toggle("Show Notifications", isOn: $notificationsEnabled)
+
+            Toggle("Open the Library When a Recording Stops", isOn: $openLibraryAfterRecording)
 
             Picker("Appearance", selection: $appearanceMode) {
                 Text("System").tag("system")

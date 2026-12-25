@@ -29,14 +29,14 @@ struct ProcessingCardView: View {
                     ProgressView()
                         .controlSize(.mini)
                     Text(info.step.rawValue)
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
 
                     Spacer()
 
                     Text("Just now")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 10)
@@ -46,5 +46,27 @@ struct ProcessingCardView: View {
         .background(.background, in: RoundedRectangle(cornerRadius: 10))
         .shadow(color: .cardShadow, radius: 3, y: 1)
         .accessibilityLabel("Processing: \(info.title)")
+    }
+}
+
+/// The same information as a row, for the list view.
+struct ProcessingRowView: View {
+    let info: PostRecordingInfo
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(.quaternary)
+                .frame(width: 80, height: 45)
+                .overlay { ProgressView().controlSize(.small) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(info.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                Text(info.step.rawValue).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 }

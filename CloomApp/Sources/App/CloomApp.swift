@@ -26,15 +26,26 @@ struct CloomApp: App {
         .defaultPosition(.center)
         .defaultLaunchBehavior(hasCompletedOnboarding && permissionChecker.requiredGranted ? .automatic : .presented)
 
-        Window("Cloom Library", id: "library") {
+        Window("Cloom Library", id: LibraryWindow.id) {
             MainWindowView()
                 .environmentObject(appState)
+                .environmentObject(permissionChecker)
                 .modelContainer(appState.modelContainer)
                 .onOpenURL { url in
                     GIDSignIn.sharedInstance.handle(url)
                 }
         }
         .defaultSize(width: 1100, height: 700)
+
+        Window("About Cloom", id: "about") {
+            AboutView().environmentObject(sparkleUpdater)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+        .defaultLaunchBehavior(.suppressed)
+        .commands {
+            CommandGroup(replacing: .appInfo) { OpenAboutButton() }
+        }
 
         Window("Cloom Features", id: "features") {
             FeaturesView()
@@ -73,7 +84,7 @@ struct MenuBarView: View {
 
         Button("Open Library") {
             NSApp.activate()
-            openWindow(id: "library")
+            openWindow(id: LibraryWindow.id)
         }
         .keyboardShortcut("l", modifiers: [.command])
 
@@ -86,25 +97,19 @@ struct MenuBarView: View {
             }
 
             Menu("Start Recording") {
-                FullScreenMenuItems(appState: appState, showPostOnboardingHint: $showPostOnboardingHint)
-
-                Button("Choose Window or Display...") {
-                    showPostOnboardingHint = false
-                    appState.startRecordingWithPicker()
-                }
-
-                Button("Select Region...") {
-                    showPostOnboardingHint = false
-                    appState.cancelContentSelection()
-                    appState.startRegionSelection()
-                }
-
+                RecordMenuItems()
             }
             .keyboardShortcut("r", modifiers: [.command, .shift])
 
         } else if appState.recordingState.isIdle && !permissionChecker.requiredGranted {
-            Text("Start Recording")
-                .foregroundStyle(.secondary)
+            Text("Screen Recording permission is needed to record")
+
+        } else if appState.recordingState.isCountingDown {
+            Text(menuStatusText)
+            Button("Cancel Countdown") {
+                appState.cancelCountdown()
+            }
+            .keyboardShortcut("r", modifiers: [.command, .shift])
 
         } else if appState.recordingState.isReady {
             Button("Start Recording") {
@@ -149,6 +154,8 @@ struct MenuBarView: View {
             openWindow(id: "features")
         }
 
+        OpenAboutButton()
+
         Button("Check for Updates...") {
             sparkleUpdater.checkForUpdates()
         }
@@ -180,28 +187,13 @@ struct MenuBarView: View {
 
 // MARK: - Full Screen Display Menu
 
-/// Shows a submenu of displays when multiple monitors are connected,
-/// or a single "Full Screen" button when only one display is available.
-private struct FullScreenMenuItems: View {
-    let appState: AppState
-    @Binding var showPostOnboardingHint: Bool
+private struct OpenAboutButton: View {
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        let screens = NSScreen.screens
-        if screens.count > 1 {
-            Menu("Full Screen") {
-                ForEach(screens, id: \.displayID) { screen in
-                    Button(screen.displayLabel) {
-                        showPostOnboardingHint = false
-                        appState.startRecording(displayID: screen.displayID)
-                    }
-                }
-            }
-        } else {
-            Button("Full Screen") {
-                showPostOnboardingHint = false
-                appState.startRecording()
-            }
+        Button("About Cloom") {
+            NSApp.activate()
+            openWindow(id: "about")
         }
     }
 }
@@ -238,15 +230,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         center.setNotificationCategories([category])
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let coordinator = RecordingCoordinator.current,
+              coordinator.state.isActiveOrPaused || coordinator.state == .stopping else { return .terminateNow }
+        if coordinator.state.isActiveOrPaused, !RecordingCoordinator.confirmQuit() { return .terminateCancel }
+        Task {
+            await coordinator.finishBeforeQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
         await MainActor.run {
-            NSApp.activate()
-            if let window = NSApp.windows.first(where: { $0.title.contains("Library") }) {
-                window.makeKeyAndOrderFront(nil)
-            }
+            LibraryWindow.show()
         }
     }
 

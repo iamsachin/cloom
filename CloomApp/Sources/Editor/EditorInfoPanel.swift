@@ -21,7 +21,7 @@ struct EditorInfoPanel: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Summary")
                             .font(.caption.bold())
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                         Text(summary)
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -53,7 +53,7 @@ struct EditorInfoPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Details")
                 .font(.caption.bold())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
 
             Label(formatTime(ms: durationMs), systemImage: "clock")
             Label(formattedFileSize(videoRecord.fileSizeBytes), systemImage: "doc")
@@ -83,7 +83,7 @@ struct EditorInfoPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Encoding")
                 .font(.caption.bold())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
 
             if let metadata {
                 if let codec = metadata.videoCodec {
@@ -126,7 +126,7 @@ struct EditorInfoPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Cloud")
                     .font(.caption.bold())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
 
                 if let shareUrl = videoRecord.shareUrl, status == .uploaded {
                     HStack {

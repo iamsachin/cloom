@@ -86,7 +86,7 @@ Cloom requires Google OAuth credentials for Drive upload and an OpenAI API key f
 
 ### OpenAI API Key (for AI features)
 
-Enter your API key in the app: Settings > AI > API Key.
+Enter your API key in the app: Settings > Accounts > OpenAI.
 
 ## Architecture
 

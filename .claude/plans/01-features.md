@@ -121,8 +121,10 @@ Status indicators: **Done** = implemented, **Deferred** = planned for later phas
 | Code | Feature | Description | Status |
 |------|---------|-------------|--------|
 | H1 | Auto-copy file path | Copy exported file path to clipboard + Show in Finder (context menus) | Done |
-| H2 | MP4 export with EDL | Apply EditDecisionList via EditorCompositionBuilder + AVAssetExportSession | Done |
+| H2 | MP4 export with EDL | One path (`ExportService` + `FrameCompositor`) for Export, Share, Drive and library export: trim, cuts, speed, blur, stitched clips, social ratio, subtitles | Done |
 | H3 | GIF export | ~~Removed (Phase 24) — gifski was AGPL-licensed~~ | Removed |
+| H4 | Progress and cancel | `ExportJob` + `ExportStatusView`: named steps, percent, Cancel, Show in Finder or copied link | Done |
+| H5 | Share the original | "Share Original…" is the only way to send the file without edits | Done |
 
 ---
 
@@ -152,9 +154,9 @@ Status indicators: **Done** = implemented, **Deferred** = planned for later phas
 | J7 | Notifications | UNUserNotificationCenter, recording-complete with "Open Library" action | Done |
 | J8 | Mic gain / sensitivity | MicGainProcessor applies configurable gain to mic samples; sensitivity slider in Settings | Done |
 | J9 | Onboarding | PermissionChecker + OnboardingView with live status polling for Screen Recording/Camera/Mic/Accessibility | Done |
-| J10 | Crash recovery | cleanupOrphanedTempFiles in AppState.init, scans /tmp for cloom_segment_* and cloom_audio_* | Done |
-| J11 | Disk space monitoring | checkDiskSpace <1GB guard, storage summary in LibraryView toolbar | Done |
-| J12 | Webcam settings | WebcamSettingsTab: shape picker, adjustment sliders, theme swatches, temperature/tint | Done |
+| J10 | Crash recovery | Segments stay on disk until the recording is saved; leftovers are offered for recovery at launch (`offerRecovery`), or deleted if the user says so. Quitting while recording asks first | Done |
+| J11 | Disk space monitoring | checkDiskSpace <1GB guard, storage summary in the library sidebar | Done |
+| J12 | Webcam settings | CameraSettingsTab: camera picker, live preview, shape, frame, adjustment sliders | Done |
 
 ---
 
@@ -182,4 +184,4 @@ Status indicators: **Done** = implemented, **Deferred** = planned for later phas
 | L4 | Release notes | `CHANGELOG.md` with full v0.1.0 feature list | Done |
 | L5 | CI release workflow | `.github/workflows/release.yml`: build → ad-hoc sign → DMG → GitHub Release → update Homebrew tap on `v*` tag | Done |
 | L6 | Auto-update via Sparkle | Sparkle framework checks appcast on GitHub Pages, downloads DMG, replaces app, relaunches | Done |
-| L7 | About section | `AboutSettingsTab`: 7th Settings tab with app icon, version, links, "Check for Updates" button (Sparkle) | Done |
+| L7 | About section | `AboutView`: own window (app menu and menu bar) with version, links, "Check for Updates" (Sparkle) | Done |
