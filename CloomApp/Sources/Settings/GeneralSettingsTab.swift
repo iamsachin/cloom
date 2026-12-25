@@ -3,7 +3,7 @@ import LaunchAtLogin
 
 struct GeneralSettingsTab: View {
     @AppStorage(UserDefaultsKeys.notificationsEnabled) private var notificationsEnabled: Bool = true
-    @AppStorage(UserDefaultsKeys.appearanceMode) private var appearanceMode: String = "system"
+    @AppStorage(UserDefaultsKeys.appearanceMode) private var appearanceMode: AppearanceMode = .system
     @AppStorage(UserDefaultsKeys.openLibraryAfterRecording) private var openLibraryAfterRecording: Bool = true
     @EnvironmentObject var permissionChecker: PermissionChecker
     @Environment(\.openWindow) private var openWindow
@@ -17,18 +17,10 @@ struct GeneralSettingsTab: View {
             Toggle("Open the Library When a Recording Stops", isOn: $openLibraryAfterRecording)
 
             Picker("Appearance", selection: $appearanceMode) {
-                Text("System").tag("system")
-                Text("Light").tag("light")
-                Text("Dark").tag("dark")
+                ForEach(AppearanceMode.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
-            .onChange(of: appearanceMode) { _, newValue in
-                switch newValue {
-                case "light": NSApp.appearance = NSAppearance(named: .aqua)
-                case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
-                default: NSApp.appearance = nil
-                }
-            }
+            .onChange(of: appearanceMode) { _, mode in mode.apply() }
 
             Section("Permissions & Setup") {
                 ForEach(PermissionKind.allCases) { kind in

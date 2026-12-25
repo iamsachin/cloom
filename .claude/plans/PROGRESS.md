@@ -1172,3 +1172,17 @@ All 19 proposals and 10 smaller fixes from `design/ux-proposals.html`, picked by
 - [x] Task 279 — Tests: `EditedExportTests`, `EDLUndoTests`, `RecordingSafetyTests`; 360 Swift and 54 Rust tests pass
 - [x] Task 280 — Checked by hand by the user: Google sign-in and Drive upload, transcription with a real key, a recording with microphone, system sound and camera
 - [ ] Task 281 — Check that an installed 1.1.0 updates to 1.2.0 through Sparkle
+
+---
+
+## Phase 51: Library Layout
+**Status:** Complete
+
+Sidebar and page card after the layout of the user's app Cowboy. Neutral colours, macOS accent, no number cards.
+
+- [x] Task 282 — `AppSidebar`: icon and name, All Videos / Features / Settings, folders and tags, shrinks to icons (always in the editor when the window is under 1310 pt)
+- [x] Task 283 — `SidebarStatus` (recording now, saving), `SidebarFooter` (28-day chart from `RecordingActivity`)
+- [x] Task 284 — Page card with `PageHeader`; `LibraryHeader` replaces the window toolbar; editor in the same card
+- [x] Task 285 — `DateRangeFilter`: Today, 7d, 30d, All time
+- [x] Task 286 — Tests: periods and `RecordingActivity`; 356 Swift tests pass
+- [x] Task 287 — Tried by the user; the bar with library size and theme buttons removed (theme stays in Settings)

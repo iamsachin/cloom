@@ -36,7 +36,7 @@ struct EditorTimelineView: View {
     private func track(width: CGFloat, height: CGFloat) -> some View {
         let durationMs = editorState.durationMs
         return ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 4).fill(Color(.controlBackgroundColor))
+            RoundedRectangle(cornerRadius: 4).fill(Color.cardSurface)
 
             VStack(spacing: height * 0.05) {
                 TimelineThumbnails(editorState: editorState).frame(height: height * 0.5)

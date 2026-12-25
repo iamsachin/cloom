@@ -37,14 +37,17 @@ cloom/
 │   │   │   ├── AboutView.swift                            # About window: version, links, Check for Updates
 │   │   │   ├── AppFeature.swift                           # Feature list with live shortcuts for the Features window
 │   │   │   ├── AppState.swift                             # @MainActor global state, crash recovery at launch, disk monitoring
+│   │   │   ├── AppearanceMode.swift                      # System, light, dark; used by Settings and at launch
+│   │   │   ├── AppSidebar.swift                          # Left side of the window; shrinks to icons
 │   │   │   ├── CloomApp.swift                             # @main, MenuBarExtra, windows (library, About, Features, onboarding), quit check while recording
 │   │   │   ├── FeaturesView.swift                         # In-app feature directory
 │   │   │   ├── HotkeyNames.swift                          # KeyboardShortcuts.Name extensions (.toggleRecording, .togglePause)
 │   │   │   ├── LibraryWindow.swift                        # Opens the library from code without a SwiftUI environment
-│   │   │   ├── MainWindowView.swift                       # Single-window root: NavigationSplitView + mode switch
+│   │   │   ├── MainWindowView.swift                      # Single-window root: sidebar + rounded page card, mode switch
 │   │   │   ├── MenuBarHintView.swift                      # Second onboarding step: where the menu bar icon is
 │   │   │   ├── NavigationState.swift                      # @Observable navigation state (library/editor mode, view style)
 │   │   │   ├── OnboardingView.swift                       # Permission setup flow with live status
+│   │   │   ├── PageHeader.swift                          # Title and controls of a page
 │   │   │   ├── PermissionChecker.swift                    # TCC permission detection + request
 │   │   │   ├── SparkleUpdater.swift                       # Sparkle auto-update wrapper (SPUStandardUpdaterController)
 │   │   │   └── Theme.swift                                # Semantic colours, incl. timelineCut / timelineTrim / timelineBlur
@@ -158,16 +161,20 @@ cloom/
 │   │   │   ├── HoverPreviewGenerator.swift                # Frames for the hover preview
 │   │   │   ├── LibraryContentView+Actions.swift           # Move to Trash with confirmation, batch export
 │   │   │   ├── LibraryContentView+Filtering.swift         # Search, filters, sort
-│   │   │   ├── LibraryContentView+Toolbar.swift           # View, sort, filter, select, Record
 │   │   │   ├── LibraryContentView.swift                   # Grid and list views, selection, open/missing file
 │   │   │   ├── LibraryEmptyState.swift                    # Why nothing is shown and what to do
 │   │   │   ├── LibraryFilterModels.swift                  # Sort/filter enums
+│   │   │   ├── LibraryHeader.swift                       # Title, period, Record; search, sort, filter, select, view
 │   │   │   ├── LibraryListRowView.swift                   # Compact list row with thumbnail, title, duration, date
 │   │   │   ├── LibrarySidebarView+Actions.swift           # Create, rename, move and delete folders and tags
 │   │   │   ├── LibrarySidebarView.swift                   # Folders, tags, drop targets
 │   │   │   ├── LibraryVideoGrid.swift                     # Grid item, context menu, selection badge
 │   │   │   ├── ProcessingCardView.swift                   # Post-recording processing placeholder card
+│   │   │   ├── RecordingActivity.swift                   # Minutes recorded per day, last 28 days
 │   │   │   ├── RecordMenu.swift                           # Full screen, window or display, region
+│   │   │   ├── SidebarFooter.swift                       # Activity chart
+│   │   │   ├── SidebarRow.swift                          # One pill row: icon, title, count
+│   │   │   ├── SidebarStatus.swift                       # Recording now, or the video being saved
 │   │   │   ├── TagEditorView.swift                        # 8-preset color picker + CRUD
 │   │   │   ├── VideoCardView.swift                        # Thumbnail, title, one metadata line, summary, tags
 │   │   │   └── VideoLibraryService.swift                  # Delete videos: files to the Trash, then the record

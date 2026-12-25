@@ -43,7 +43,7 @@ struct ProcessingCardView: View {
             .padding(.top, 8)
             .padding(.bottom, 10)
         }
-        .background(.background, in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.cardSurface, in: RoundedRectangle(cornerRadius: 10))
         .shadow(color: .cardShadow, radius: 3, y: 1)
         .accessibilityLabel("Processing: \(info.title)")
     }

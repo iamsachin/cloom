@@ -22,7 +22,7 @@ struct EditorToolbarView: View {
             } else {
                 cutControls
                 cleanUpMenu
-                SpeedControlView(editorState: state)
+                SpeedControlView(editorState: state).fixedSize()
                 stitchButton
             }
             Spacer()

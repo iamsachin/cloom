@@ -63,21 +63,11 @@ extension LibraryContentView {
         transcriptFilter != .all || dateRangeFilter != .all || durationRangeFilter != .all
     }
 
-    var navigationTitle: String {
-        let count = filteredVideos.count
+    var pageTitle: String {
         switch sidebarSelection {
-        case .allVideos, .none:
-            return "All Videos (\(count))"
-        case .folder(let id):
-            if let folder = allFolders.first(where: { $0.id == id }) {
-                return "\(folder.name) (\(count))"
-            }
-            return "Folder (\(count))"
-        case .tag(let id):
-            if let tag = allTags.first(where: { $0.id == id }) {
-                return "\(tag.name) (\(count))"
-            }
-            return "Tag (\(count))"
+        case .allVideos, .none: "All Videos"
+        case .folder(let id): allFolders.first { $0.id == id }?.name ?? "Folder"
+        case .tag(let id): allTags.first { $0.id == id }?.name ?? "Tag"
         }
     }
 }

@@ -6,6 +6,7 @@ import SwiftUI
 struct EditorKeyboardModifier: ViewModifier {
     let state: EditorState
     @Binding var cutMarkInMs: Int64?
+    @Environment(NavigationState.self) private var navigationState
 
     @State private var monitor: Any?
 
@@ -50,6 +51,10 @@ struct EditorKeyboardModifier: ViewModifier {
             return true
         case 124 where noModifiers: // Right arrow
             state.nudgeForward()
+            return true
+        case 53 where noModifiers: // Escape; sheets and popovers close themselves
+            guard event.window?.canBecomeMain == true, event.window?.sheetParent == nil else { return false }
+            navigationState.goBack()
             return true
         case 115: // Home
             state.seekTo(ms: state.edl.trimStartMs)

@@ -14,7 +14,7 @@ struct CommentsPanelView: View {
             Divider()
             commentList
         }
-        .background(Color(.controlBackgroundColor))
+        .background(Color.cardSurface)
     }
 
     // MARK: - Header

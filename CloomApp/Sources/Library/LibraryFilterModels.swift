@@ -29,30 +29,34 @@ enum LibrarySortOrder: String, CaseIterable, Identifiable {
 // MARK: - Date Range Filter
 
 enum DateRangeFilter: String, CaseIterable, Identifiable {
-    case all = "All Dates"
     case today = "Today"
-    case thisWeek = "This Week"
-    case thisMonth = "This Month"
-    case last3Months = "Last 3 Months"
+    case last7Days = "7d"
+    case last30Days = "30d"
+    case all = "All time"
 
     var id: String { rawValue }
 
-    func matches(_ date: Date) -> Bool {
+    var help: String {
         switch self {
-        case .all:
-            return true
-        case .today:
-            return Calendar.current.isDateInToday(date)
-        case .thisWeek:
-            return Calendar.current.isDate(date, equalTo: Date.now, toGranularity: .weekOfYear)
-        case .thisMonth:
-            return Calendar.current.isDate(date, equalTo: Date.now, toGranularity: .month)
-        case .last3Months:
-            guard let threeMonthsAgo = Calendar.current.date(byAdding: .month, value: -3, to: Date.now) else {
-                return true
-            }
-            return date >= threeMonthsAgo
+        case .today: "Recorded today"
+        case .last7Days: "Recorded in the last 7 days"
+        case .last30Days: "Recorded in the last 30 days"
+        case .all: "All recordings"
         }
+    }
+
+    /// Whole days: 7d is today and the six days before it.
+    func matches(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
+        let dayCount = switch self {
+        case .today: 1
+        case .last7Days: 7
+        case .last30Days: 30
+        case .all: 0
+        }
+        guard dayCount > 0,
+              let start = calendar.date(byAdding: .day, value: 1 - dayCount, to: calendar.startOfDay(for: now))
+        else { return true }
+        return date >= start
     }
 }
 

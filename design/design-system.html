@@ -13,7 +13,7 @@
 -->
 <script>
 const TOKENS = {
-  updated: "25 Dec 2026, app version 1.2.0",
+  updated: "25 Dec 2026, app version 1.2.0 and the library layout after it",
 
   // name, CSS variable, light, dark, where it is defined, what it is for
   system: [
@@ -22,7 +22,7 @@ const TOKENS = {
     [".secondary",         "secondary", "rgba(0,0,0,.50)", "rgba(255,255,255,.55)", "System", "All supporting text: dates, counts, help"],
     [".tertiary",          "tertiary",  "rgba(0,0,0,.26)", "rgba(255,255,255,.25)", "System, 2 uses", "Placeholder icons only. Never for text: contrast is 1.9:1 light, 2.3:1 dark"],
     [".quaternary",        "quaternary","rgba(0,0,0,.10)", "rgba(255,255,255,.10)", "System", "Placeholder fills, count capsules"],
-    ["controlBackground",  "surface",   "#FFFFFF", "#1E1E1E", "System", "Timeline, side panels, cards"],
+    ["controlBackground",  "surface",   "#FFFFFF", "#1E1E1E", "System", "Fields in the thumbnail picker"],
     ["separator",          "separator", "rgba(0,0,0,.10)", "rgba(255,255,255,.12)", "System", "Dividers"],
   ],
   status: [
@@ -35,6 +35,9 @@ const TOKENS = {
   ],
   // CloomApp/Sources/App/Theme.swift
   theme: [
+    ["windowSurface",               "window",       "#EBEBEB",              "#161212",               "Main window, sidebar, search field"],
+    ["pageBackground",              "page",         "#F7F7F7",              "#110D0D",               "The rounded page beside the sidebar"],
+    ["cardSurface",                 "card-surface", "#FFFFFF",              "#1B1717",               "Video cards, side panels, timeline"],
     ["cardHoverOverlay",            "card-hover",   "rgba(0,0,0,.08)",      "rgba(255,255,255,.08)", "Hover overlay on video cards"],
     ["cardShadow",                  "card-shadow",  "rgba(0,0,0,.10)",      "rgba(0,0,0,.30)",       "Card shadow, radius 2, y 1"],
     ["cardShadowHover",             "card-shadow-h","rgba(0,0,0,.20)",      "rgba(0,0,0,.40)",       "Card shadow on hover, radius 4, y 2"],
@@ -61,7 +64,7 @@ const TOKENS = {
   // SwiftUI text style, points on macOS, weight, where it is used
   type: [
     [".largeTitle", 26, 700, "Welcome and setup headings"],
-    [".title",      22, 700, "About window"],
+    [".title",      22, 700, "Page titles, About window"],
     [".title2",     17, 400, "Play button, feature and permission icons"],
     [".title3",     15, 600, "Info panel title, setup subtitle"],
     [".headline",   13, 700, "Panel and sheet titles"],
@@ -82,7 +85,7 @@ const TOKENS = {
   ],
   radius: [
     [2, "Trim handles"], [3, "Small marks"], [4, "Chips, thumbnails in rows, timeline"], [6, "Icon button hover"], [8, "Permission rows, panels"],
-    [10, "Cards, feature cards, keystroke pill"], [12, "Teleprompter"], [999, "Capsule: floating toolbars, captions, tags"],
+    [10, "Cards, feature cards, keystroke pill"], [12, "Page card, teleprompter"], [999, "Capsule: floating toolbars, captions, tags"],
   ],
   // name, code, use
   motion: [
@@ -154,7 +157,7 @@ button.ib:hover,.ib.hov{background:var(--tb-hover)}
 .glass .mono{font:13px ui-monospace,Menlo,monospace}
 .glass .go{background:var(--red);border-radius:99px;padding:5px 13px;display:grid;place-items:center}
 .led{width:10px;height:10px;border-radius:50%}
-.card{width:230px;border-radius:10px;background:var(--surface);box-shadow:0 1px 2px var(--card-shadow),0 0 0 .5px var(--separator);overflow:hidden}
+.card{width:230px;border-radius:10px;background:var(--card-surface);box-shadow:0 1px 2px var(--card-shadow),0 0 0 .5px var(--separator);overflow:hidden}
 .card .th{aspect-ratio:16/9;position:relative;background:linear-gradient(135deg,#27476e,#4d7ea8)}
 .card .in{padding:8px 10px 10px;display:grid;gap:4px}
 .card .t{font-size:11px;font-weight:600}.card .s{font-size:10px;color:var(--secondary);line-height:1.35}
@@ -166,9 +169,9 @@ button.ib:hover,.ib.hov{background:var(--tb-hover)}
 .tag::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--k)}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-width:560px;padding:6px 12px;border-radius:6px;font-size:10px}
 .row .th{width:80px;height:45px;border-radius:4px;background:linear-gradient(135deg,#27476e,#4d7ea8);flex:none}
-.side{width:210px;font-size:13px;display:grid;gap:2px}
-.side div{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px}
-.side .sel{background:var(--quaternary)}.side .h{font-size:11px;font-weight:600;color:var(--secondary);justify-content:space-between;margin-top:8px}
+.side{width:240px;font-size:13px;display:grid;gap:4px;background:var(--window);padding:12px 8px;border-radius:12px;box-sizing:border-box}
+.side>div{display:flex;align-items:center;gap:12px;min-height:30px;padding:0 12px;border-radius:99px;box-sizing:border-box}.side>.x{border-top:1px solid var(--separator);border-radius:0}.bars{display:flex;align-items:flex-end;gap:2px;height:40px}.bars i{flex:1;background:var(--accent);opacity:.5;border-radius:2px 2px 0 0}.bars i:last-child{opacity:1}
+.side .sel{background:color-mix(in srgb,var(--accent) 25%,transparent)}.side .h{font-size:11px;font-weight:600;color:var(--secondary);justify-content:space-between;margin-top:8px}
 .count{margin-left:auto;font-size:10px;color:var(--secondary);background:var(--quaternary);border-radius:99px;padding:2px 6px}
 .tl{position:relative;width:100%;min-width:560px;height:120px;border-radius:4px;background:light-dark(#ececee,#262627);overflow:hidden}
 .tl .thumbs{position:absolute;inset:0 0 50%;opacity:.6;background:repeating-linear-gradient(90deg,#33557c 0 58px,#5b86a9 58px 60px)}
@@ -312,9 +315,12 @@ button.ib:hover,.ib.hov{background:var(--tb-hover)}
 <section class="spec"><header><h3>List row</h3><code>Library/LibraryListRowView.swift</code></header>
 <div class="stage"><div class="row" style="background:var(--row-hover)"><span class="th"></span><span style="flex:1"><b style="font-size:11px;font-weight:500">Onboarding walkthrough</b><br><span style="color:var(--secondary)">Shows new teammates how to set up the project.</span></span><i style="width:10px;height:10px;border-radius:50%;background:#AF52DE"></i><span style="color:var(--secondary)">3456x2234</span><span style="color:var(--secondary)">48 MB</span><span style="color:var(--secondary)">4:12</span><span style="color:var(--secondary)">Yesterday</span></div></div>
 <p class="note">Thumbnail 80 × 45 pt, 12/6 pt padding. Tag dots are 10 pt in a 24 pt target.</p></section>
-<section class="spec"><header><h3>Sidebar</h3><code>Library/LibrarySidebarView.swift</code></header>
-<div class="stage"><div class="side"><div class="sel"><svg class="i"><use href="#i-film"/></svg>All Videos</div><div class="h">Folders <svg class="i"><use href="#i-plus"/></svg></div><div><svg class="i"><use href="#i-folder"/></svg>Tutorials<span class="count">12</span></div><div style="padding-left:24px"><svg class="i"><use href="#i-folder"/></svg>Drafts<span class="count">3</span></div><div class="h">Tags <svg class="i"><use href="#i-plus"/></svg></div><div><i style="width:10px;height:10px;border-radius:50%;background:#AF52DE"></i>Team<span class="count">5</span></div></div></div>
-<p class="note">Sub-folders indent 16 pt per level. Folders accept dropped videos: accent at 15%, 4 pt corners. The "+" buttons are 24 × 24 pt. Count and size of the library are at the bottom.</p></section>
+<section class="spec"><header><h3>Sidebar</h3><code>App/AppSidebar.swift, Library/LibrarySidebarView.swift, Sidebar*.swift</code></header>
+<div class="stage"><div class="side"><div style="color:var(--accent);font-weight:700"><svg class="i"><use href="#i-film"/></svg>Cloom</div><div class="sel"><svg class="i"><use href="#i-film"/></svg>All Videos</div><div><svg class="i"><use href="#i-spark"/></svg>Features</div><div><svg class="i"><use href="#i-gauge"/></svg>Settings</div><div class="h x">Folders <svg class="i"><use href="#i-plus"/></svg></div><div><svg class="i"><use href="#i-folder"/></svg>Tutorials<span class="count">12</span></div><div style="padding-left:28px"><svg class="i"><use href="#i-folder"/></svg>Drafts<span class="count">3</span></div><div class="h">Tags <svg class="i"><use href="#i-plus"/></svg></div><div><i style="width:10px;height:10px;border-radius:50%;background:#AF52DE"></i>Team<span class="count">5</span></div><div class="x" style="padding:8px 12px"><i style="width:8px;height:8px;border-radius:50%;background:var(--red)"></i><span><span style="color:var(--secondary)">Recording now</span><br>0:42</span></div><div class="x" style="display:block;padding:12px"><b style="font-size:17px">44m</b> <span style="font-size:10px;color:var(--secondary)">recorded</span><div class="bars"><i style="height:2px"></i><i style="height:2px"></i><i style="height:2px"></i><i style="height:6px"></i><i style="height:2px"></i><i style="height:2px"></i><i style="height:2px"></i><i style="height:10px"></i><i style="height:2px"></i><i style="height:2px"></i><i style="height:2px"></i><i style="height:2px"></i><i style="height:40px"></i><i style="height:2px"></i><i style="height:19px"></i><i style="height:2px"></i><i style="height:2px"></i><i style="height:3px"></i><i style="height:8px"></i></div></div></div></div>
+<p class="note">240 pt wide, 80 pt as icons (⌃⌘S). Under 1310 pt the editor always gets the narrow one. Rows are capsules, 30 pt high (52 × 40 as icons), 4 pt apart; selected: accent at 25%. Sub-folders indent 16 pt per level. Folders and All Videos accept dropped videos. The "+" buttons are 24 × 24 pt. "Recording now" shows only while something is recorded or saved. The chart shows minutes per day for 28 days, today at full strength.</p></section>
+<section class="spec"><header><h3>Page and page header</h3><code>App/MainWindowView.swift, App/PageHeader.swift, Library/LibraryHeader.swift</code></header>
+<div class="stage" style="background:var(--window)"><div style="flex:1;background:var(--page);border:1px solid var(--separator);border-radius:12px;padding:12px 16px;font-size:13px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:22px">All Videos</b><span style="color:var(--secondary)">9</span><span style="flex:1"></span><b style="padding:6px 12px">Today</b><b style="padding:6px 12px">7d</b><b style="padding:6px 12px">30d</b><b style="padding:6px 12px;border-radius:99px;background:var(--accent);color:#fff">All time</b><button class="btn pri">Record</button></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><span style="background:var(--window);border:1px solid var(--separator);border-radius:99px;padding:5px 12px;color:var(--secondary);min-width:200px">Search titles and transcripts</span><span style="flex:1"></span><button class="btn">Newest First</button><button class="btn">Filter</button><button class="btn">Select</button></div></div></div>
+<p class="note">The page is a card on the window: 8 pt from the top, right and bottom, 12 pt corners, 1 pt border at 10%. Header 52 pt high with 16 pt sides: <code>.title</code> bold on the left, controls on the right. The library adds a 28 pt row for search and view, which Select mode replaces. The editor uses the same header with Back, More, Share and the panel button. Empty header space drags the window.</p></section>
 <section class="spec"><header><h3>Badges</h3><code>VideoCardView, CloudStatusBadgeView, ProcessingCardView</code></header>
 <div class="stage"><span style="background:color-mix(in srgb,var(--orange) 85%,transparent);color:#fff;border-radius:4px;padding:3px 6px;font-size:10px;font-weight:500">Transcribing</span><span class="cap" style="position:static"><svg class="i"><use href="#i-cc"/></svg></span><span class="dur" style="position:static">4:12</span><span style="color:var(--green)"><svg class="i"><use href="#i-link"/></svg></span><span style="color:var(--red)"><svg class="i"><use href="#i-warn"/></svg></span><span style="background:var(--duration-bg);color:#fff;border-radius:4px;padding:3px 6px;font-size:11px;font-weight:500"><svg class="i"><use href="#i-warn"/></svg> File missing</span><span class="count" style="margin:0">12</span></div>
 <p class="note">In order: transcribing, has transcript, duration, shared on Google Drive, upload failed, file missing, count.</p></section>
@@ -331,7 +337,7 @@ button.ib:hover,.ib.hov{background:var(--tb-hover)}
 <p class="note">Thumbnails take half of the height, the waveform 40%. Fits the width at first; zoom goes up to 16×, then it scrolls and follows the playhead. A click on a blur bar selects it. One drag is one undo step.</p></section>
 <section class="spec"><header><h3>Editor toolbar</h3><code>Editor/EditorToolbarView.swift</code></header>
 <div class="stage" style="gap:10px;flex-wrap:nowrap"><button class="ib" aria-label="Play" style="font-size:18px"><svg class="i"><use href="#i-play"/></svg></button><span style="font:500 12px ui-monospace,Menlo,monospace">0:12.40 <span style="color:var(--secondary);font-weight:400">/ 4:12.00</span></span><span class="ib"><svg class="i"><use href="#i-undo"/></svg></span><span class="ib"><svg class="i"><use href="#i-redo"/></svg></span><button class="btn"><svg class="i"><use href="#i-scissors"/></svg>Cut</button><button class="btn"><svg class="i"><use href="#i-spark"/></svg>Clean Up</button><button class="btn"><svg class="i"><use href="#i-gauge"/></svg>1x</button><button class="btn"><svg class="i"><use href="#i-film"/></svg>Stitch (1)</button><span style="flex:1"></span><span class="ib"><svg class="i"><use href="#i-list"/></svg></span><span class="ib"><svg class="i"><use href="#i-cc"/></svg></span><span class="ib">−</span><button class="btn">Fit</button><span class="ib"><svg class="i"><use href="#i-zoom"/></svg></span></div>
-<p class="note">Under the video: play, undo, editing, then view controls on the right. 12 pt spacing, 20 pt dividers. After Cut, the button reads "Cut from 0:12 to Here". Clean Up holds silences and filler words. The window toolbar has the file menu and Share.</p></section>
+<p class="note">Under the video: play, undo, editing, then view controls on the right. 12 pt spacing, 20 pt dividers. After Cut, the button reads "Cut from 0:12 to Here". Clean Up holds silences and filler words. The page header has the file menu and Share.</p></section>
 <section class="spec"><header><h3>Side panel</h3><code>Editor/EditorSidePanel.swift</code></header>
 <div class="stage"><div style="width:310px;border:1px solid var(--separator);font-size:12px"><div style="padding:10px;border-bottom:1px solid var(--separator)"><span class="seg" style="font-size:11px"><span>Transcript</span><span class="on">Notes</span><span>Blur</span><span>Info</span></span></div><div style="display:flex;justify-content:space-between;padding:8px 12px"><b style="font-size:13px">Bookmarks</b><span style="color:var(--secondary);font-size:10px">2</span></div><div style="display:flex;gap:6px;padding:6px 12px;border-top:1px solid var(--separator)"><span class="fld" style="flex:1;color:var(--tertiary)">Add a note…</span><span style="color:var(--green);font-size:16px"><svg class="i"><use href="#i-plus"/></svg></span></div><div style="padding:6px 12px;border-top:1px solid var(--separator);background:color-mix(in srgb,var(--green) 8%,transparent)"><code style="color:var(--secondary);font-size:10px">0:12</code> &nbsp;Show the final screen</div><div style="padding:6px 12px;border-top:1px solid var(--separator)"><code style="color:var(--secondary);font-size:10px">1:47</code> &nbsp;Retake this part</div></div></div>
 <p class="note">One panel, 310 pt wide, with small segmented tabs. Notes holds bookmarks and comments. A tab without content says why and offers the next step. Header 12/8 pt padding, rows 12/6 pt. The row near the playhead is tinted.</p></section>
@@ -405,6 +411,7 @@ button.ib:hover,.ib.hov{background:var(--tb-hover)}
 <tr><td>Anywhere<td>⇧⌘P<td>Pause, resume
 <tr><td>Anywhere<td>⇧⌘T<td>Teleprompter scroll
 <tr><td>Menu bar<td>⌘L &nbsp; ⌘,<td>Library, Settings
+<tr><td>Library window<td>⌃⌘S &nbsp; ⌘F<td>Shrink or widen the sidebar, search
 <tr><td>Library, selecting<td>⌘-click &nbsp; ⌘⌫<td>Select a video, move to Trash
 <tr><td>Editor<td>Space &nbsp; J K L<td>Play, shuttle
 <tr><td>Editor<td>← → &nbsp; Home End<td>One frame, start and end

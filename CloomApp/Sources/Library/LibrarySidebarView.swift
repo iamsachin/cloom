@@ -10,6 +10,7 @@ enum SidebarSelection: Hashable {
     case tag(String)     // TagRecord.id
 }
 
+/// Folders and tags.
 struct LibrarySidebarView: View {
     @Query var allVideos: [VideoRecord]
     @Query(sort: \FolderRecord.name) var allFolders: [FolderRecord]
@@ -40,102 +41,34 @@ struct LibrarySidebarView: View {
         allFolders.filter { $0.parent == nil }
     }
 
-    private var storageSummary: String {
-        let count = allVideos.count
-        let totalBytes = allVideos.reduce(Int64(0)) { $0 + $1.fileSizeBytes }
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return "\(count) video\(count == 1 ? "" : "s") · \(formatter.string(fromByteCount: totalBytes))"
-    }
-
     var body: some View {
-        VStack(spacing: 0) {
-            List(selection: $selection) {
-                // All Videos
-                Label("All Videos", systemImage: "film.stack")
-                    .tag(SidebarSelection.allVideos)
+        VStack(spacing: 4) {
+            sectionHeader("Folders", newItem: "New Folder") {
+                newFolderParentID = nil
+                newFolderName = ""
+                showNewFolderAlert = true
+            }
+            ForEach(flatFolders) { item in
+                folderRow(item.folder)
+                    .padding(.leading, CGFloat(item.depth) * 16)
                     .dropDestination(for: String.self) { videoIDs, _ in
-                        moveVideos(ids: videoIDs, to: nil)
-                        return true
-                    }
-
-                // Folders section
-            Section {
-                ForEach(flatFolders) { item in
-                    folderLabel(item.folder)
-                        .padding(.leading, CGFloat(item.depth) * 16)
-                        .tag(SidebarSelection.folder(item.folder.id))
-                        .dropDestination(for: String.self) { videoIDs, _ in
-                            moveVideos(ids: videoIDs, to: item.folder)
-                            return true
-                        } isTargeted: { targeted in
-                            dropTargetFolderID = targeted ? item.folder.id : nil
-                        }
-                        .background(
-                            dropTargetFolderID == item.folder.id
-                                ? Color.accentColor.opacity(0.15)
-                                : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 4)
+                        VideoLibraryService.moveVideos(
+                            ids: Set(videoIDs), toFolder: item.folder, from: allVideos, context: modelContext
                         )
-                        .contextMenu { folderContextMenu(item.folder) }
-                }
-            } header: {
-                HStack {
-                    Text("Folders")
-                    Spacer()
-                    Button {
-                        newFolderParentID = nil
-                        newFolderName = ""
-                        showNewFolderAlert = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .frame(width: 24, height: 24)
-                            .contentShape(Rectangle())
+                        return true
+                    } isTargeted: { targeted in
+                        dropTargetFolderID = targeted ? item.folder.id : nil
                     }
-                    .buttonStyle(.plain)
-                    .help("New Folder")
-                    .accessibilityLabel("New Folder")
-                }
-                .padding(.trailing, 4)
+                    .background(dropTargetFolderID == item.folder.id ? Color.accentColor.opacity(0.15) : .clear, in: Capsule())
+                    .contextMenu { folderContextMenu(item.folder) }
             }
-
-            // Tags section
-            Section {
-                ForEach(allTags, id: \.id) { tag in
-                    tagRow(tag)
-                }
-            } header: {
-                HStack {
-                    Text("Tags")
-                    Spacer()
-                    Button {
-                        showNewTagSheet = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .frame(width: 24, height: 24)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("New Tag")
-                    .accessibilityLabel("New Tag")
-                }
-                .padding(.trailing, 4)
-            }
-            }
-
-            Divider()
-
-            HStack(spacing: 4) {
-                Image(systemName: "internaldrive")
-                    .font(.caption2)
-                Text(storageSummary)
-                    .font(.caption2)
-            }
-            .foregroundStyle(.secondary)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity)
+            sectionHeader("Tags", newItem: "New Tag") { showNewTagSheet = true }
+                .padding(.top, 8)
+            ForEach(allTags, id: \.id) { tagRow($0) }
         }
-        .navigationTitle("Library")
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
+        .overlay(alignment: .top) { Divider() }
         .alert("New Folder", isPresented: $showNewFolderAlert) {
             TextField("Folder name", text: $newFolderName)
             Button("Create") { createFolder() }
@@ -189,29 +122,48 @@ struct LibrarySidebarView: View {
         return result
     }
 
-    @ViewBuilder
-    private func folderLabel(_ folder: FolderRecord) -> some View {
-        if renamingFolderID == folder.id {
-            TextField("Name", text: $renamingFolderName, onCommit: {
-                folder.name = renamingFolderName
-                do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-                renamingFolderID = nil
-            })
-            .textFieldStyle(.plain)
-        } else {
-            HStack {
-                Label(folder.name, systemImage: "folder")
-                Spacer()
-                if folder.videoCount > 0 {
-                    Text("\(folder.videoCount)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: Capsule())
-                }
+    private func sectionHeader(_ title: String, newItem: String, action: @escaping () -> Void) -> some View {
+        HStack {
+            Text(title).font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button(action: action) {
+                Image(systemName: "plus").frame(width: 12, height: 12)
             }
+            .buttonStyle(.hover)
+            .help(newItem)
+            .accessibilityLabel(newItem)
         }
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+    }
+
+    @ViewBuilder
+    private func folderRow(_ folder: FolderRecord) -> some View {
+        if renamingFolderID == folder.id {
+            renameField($renamingFolderName) {
+                folder.name = renamingFolderName
+                renamingFolderID = nil
+            }
+        } else {
+            SidebarRow(
+                folder.name, systemImage: "folder", isSelected: selection == .folder(folder.id), count: folder.videoCount
+            ) { selection = .folder(folder.id) }
+        }
+    }
+
+    private func renameField(_ name: Binding<String>, onCommit: @escaping () -> Void) -> some View {
+        TextField("Name", text: name)
+            .textFieldStyle(.roundedBorder)
+            .padding(.horizontal, 8)
+            .onSubmit {
+                onCommit()
+                do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
+            }
+            .onExitCommand {
+                renamingFolderID = nil
+                renamingTagID = nil
+            }
     }
 
     @ViewBuilder
@@ -237,30 +189,18 @@ struct LibrarySidebarView: View {
     @ViewBuilder
     private func tagRow(_ tag: TagRecord) -> some View {
         if renamingTagID == tag.id {
-            TextField("Name", text: $renamingTagName, onCommit: {
+            renameField($renamingTagName) {
                 tag.name = renamingTagName
-                do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
                 renamingTagID = nil
-            })
-            .textFieldStyle(.plain)
-            .tag(SidebarSelection.tag(tag.id))
-        } else {
-            HStack {
-                Circle()
-                    .fill(Color(hex: tag.color))
-                    .frame(width: 10, height: 10)
-                Text(tag.name)
-                Spacer()
-                if tag.videos.count > 0 {
-                    Text("\(tag.videos.count)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: Capsule())
-                }
             }
-            .tag(SidebarSelection.tag(tag.id))
+        } else {
+            SidebarRow(
+                title: tag.name, isSelected: selection == .tag(tag.id), count: tag.videos.count
+            ) {
+                selection = .tag(tag.id)
+            } icon: {
+                Circle().fill(Color(hex: tag.color)).frame(width: 10, height: 10)
+            }
             .contextMenu { tagContextMenu(tag) }
         }
     }
