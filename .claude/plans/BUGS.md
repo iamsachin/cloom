@@ -6,7 +6,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Stitched clips were missing from the export
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** Clips added with Stitch could be ordered, but every export contained only the open video.
 
@@ -18,7 +18,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Blur could be missing from a shared video
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** A blurred region was visible in the file after "Share…", after choosing a social ratio, or after exporting from the library. After a cut, trim or speed change it appeared at the wrong time.
 
@@ -30,7 +30,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## A recording could be lost without a message
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** If macOS ended the capture, resuming failed, the app quit or crashed, the recording disappeared. The leftover parts were deleted at the next launch.
 
@@ -42,7 +42,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Unfinished recordings could not be recovered with the microphone off
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** After a crash the leftover file could not be opened if one audio source had delivered no sound.
 
@@ -54,7 +54,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Sound could be garbled after the microphone format changed
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** Changing the input device during a recording could damage the sound from that point.
 
@@ -66,7 +66,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Waveform of mono sound was squeezed into the first half
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** The editor waveform of a mono recording ended halfway along the timeline.
 
@@ -78,7 +78,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## One drag needed many undos
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** After dragging a trim handle, ⌘Z moved it back a few pixels at a time.
 
@@ -90,7 +90,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## "Edits will be applied" shown for unedited videos
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** The share sheet and the re-encode decision treated a new video as edited.
 
@@ -102,7 +102,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Replacing a video on Google Drive could lose the old one
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** If the new upload failed, the old file and its link were gone.
 
@@ -114,7 +114,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## "Transcribing…" never ended
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** The panel kept spinning with no API key, with auto-transcribe off, or after a failure.
 
@@ -126,7 +126,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Deleting could remove videos that were not visible
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** Selected videos stayed selected after changing folder or filter, and files were deleted for good.
 
@@ -138,7 +138,7 @@ Chronological record of bugs fixed, with root cause analysis and PR links. Newes
 
 ## Smaller fixes
 **Date:** 2026-12-25
-**PR:** not opened yet
+**PR:** https://github.com/iamsachin/cloom/pull/72
 
 **Symptom:** "Edit Tag…" opened an empty sheet. Return could discard a recording. Hiding the teleprompter deleted its script. Confirming a rewind started recording at once.
 
