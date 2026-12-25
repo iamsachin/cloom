@@ -6,6 +6,17 @@
         <description>Cloom app updates</description>
         <language>en</language>
         <item>
+            <title>Version 1.3.0</title>
+            <pubDate>Fri, 25 Dec 2026 15:44:53 +0000</pubDate>
+            <sparkle:version>1.3.0</sparkle:version>
+            <sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+            <enclosure
+                url="https://github.com/iamsachin/cloom/releases/download/v1.3.0/Cloom-1.3.0.dmg"
+                sparkle:edSignature="TkXMXs+y4dOrf98d8ad5i9ENSF60Rw1nlviZLyoHgU+rOIAoIroSpi00QL8JqHeLP2X1r5ViDW3WBJKvdhfcAQ=="
+                length="9112340"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.2.0</title>
             <pubDate>Fri, 25 Dec 2026 15:17:01 +0000</pubDate>
             <sparkle:version>1.2.0</sparkle:version>
