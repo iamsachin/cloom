@@ -1170,4 +1170,5 @@ All 19 proposals and 10 smaller fixes from `design/ux-proposals.html`, picked by
 - [x] Task 277 — Settings by task (7 tabs), camera picker, About window
 - [x] Task 278 — Ten smaller fixes (a to j)
 - [x] Task 279 — Tests: `EditedExportTests`, `EDLUndoTests`, `RecordingSafetyTests`; 360 Swift and 54 Rust tests pass
-- [ ] Task 280 — Check by hand: Google sign-in and Drive upload, a Sparkle update, transcription with a real key, a recording with microphone, system sound and camera
+- [x] Task 280 — Checked by hand by the user: Google sign-in and Drive upload, transcription with a real key, a recording with microphone, system sound and camera
+- [ ] Task 281 — Check that an installed 1.1.0 updates to 1.2.0 through Sparkle

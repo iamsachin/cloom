@@ -5,7 +5,7 @@ All notable changes to Cloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-25
 
 ### Added
 - **Stitch works** — joined clips are now part of the exported, shared or uploaded video, each with its own edits. The panel shows the total length and plays the result.
