@@ -5,7 +5,7 @@
 **Responsibilities:**
 - `@main` SwiftUI App with `MenuBarExtra` + single `Window` scene (no separate Editor window)
 - Single-window navigation: library and editor modes in one window via `NavigationState`
-- `MainWindowView` with `NavigationSplitView` — sidebar + detail switching
+- `MainWindowView`: `AppSidebar` beside a rounded page card, library or editor
 - Global keyboard shortcuts via CGEvent tap
 - Launch-at-startup via `SMAppService`
 - Notification scheduling via `UNUserNotificationCenter`
@@ -15,7 +15,10 @@
 **Key Types:**
 - `CloomApp: App` — top-level, MenuBarExtra + single Window (library)
 - `NavigationState: @Observable @MainActor` — navigation mode (library/editor), view style (grid/list), navigation stack, UserDefaults persistence
-- `MainWindowView` — root view: NavigationSplitView with sidebar + detail mode switch, Escape key handling
+- `MainWindowView` — root view: sidebar + page card, mode switch, Escape key handling
+- `AppSidebar` — brand, pages, folders and tags, `SidebarStatus`, `SidebarFooter`; collapses to icons
+- `PageHeader` — title and controls of a page, drags the window
+- `AppearanceMode` — system, light, dark
 - `AppState: @MainActor ObservableObject` — global state (recording, mic/camera toggles, modelContainer, crash recovery, disk monitoring)
 - `PermissionChecker: @MainActor ObservableObject` — live polling for Screen Recording, Camera, Mic, Accessibility TCC permissions
 - `OnboardingView` — step-by-step permission setup with live status indicators
@@ -218,11 +221,12 @@
 - Storage summary in the sidebar ("{count} videos · {size}")
 
 **Key Types:**
-- `LibraryContentView` + 3 extensions (`+Filtering`, `+Toolbar`, `+Actions`) — grid and list with `@Query`, selection, delete, batch export
+- `LibraryContentView` + 3 extensions (`+Filtering`, `+Actions`, `LibraryHeader`) — grid and list with `@Query`, selection, delete, batch export
 - `RecordMenu` / `RecordMenuItems` — start a recording from the library or the empty state
 - `LibraryEmptyState` — says why nothing is shown and what to do
 - `HoverMenu` — "…" button with the same menu as a right-click
-- `LibrarySidebarView` (+ `+Actions`) — flat folder tree, tags, storage summary
+- `LibrarySidebarView` (+ `+Actions`) — flat folder tree, tags
+- `RecordingActivity` — minutes recorded per day for the sidebar chart
 - `VideoLibraryService` — moves files to the Trash, then removes the record
 - `VideoCardView` — thumbnail, title, one line of details, summary, tags
 - `LibraryFilterModels` — sort/filter enums (extracted from LibraryView)

@@ -4,6 +4,25 @@ import AppKit
 // MARK: - Semantic Color Extensions
 
 extension Color {
+    /// Window and sidebar — light: #EBEBEB, dark: #161212
+    static let windowSurface = adaptive(light: 0xEBEBEB, dark: 0x161212)
+
+    /// The page beside the sidebar — light: #F7F7F7, dark: #110D0D
+    static let pageBackground = adaptive(light: 0xF7F7F7, dark: 0x110D0D)
+
+    /// Cards and panels on the page — light: white, dark: #1B1717
+    static let cardSurface = adaptive(light: 0xFFFFFF, dark: 0x1B1717)
+
+    private static func adaptive(light: Int, dark: Int) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.isDarkMode ? dark : light
+            return NSColor(
+                srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1
+            )
+        })
+    }
+
     /// Hover overlay on video cards — light: black@8%, dark: white@8%
     static var cardHoverOverlay: Color {
         Color(nsColor: NSColor(name: nil) { appearance in

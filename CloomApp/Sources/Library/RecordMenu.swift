@@ -58,8 +58,17 @@ struct RecordMenu: View {
         Menu {
             RecordMenuItems()
         } label: {
-            Label("Record", systemImage: "record.circle").labelStyle(.titleAndIcon)
+            // A menu ignores .glassProminent outside a toolbar
+            Label("Record", systemImage: "record.circle")
+                .fontWeight(.medium)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(Color.accentColor, in: .rect(cornerRadius: 6))
         }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
         .disabled(!appState.recordingState.isIdle)
         .help(appState.recordingState.isIdle ? "Start a recording" : "A recording is in progress")
     }

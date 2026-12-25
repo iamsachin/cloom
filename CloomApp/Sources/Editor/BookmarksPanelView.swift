@@ -15,7 +15,7 @@ struct BookmarksPanelView: View {
             Divider()
             bookmarkList
         }
-        .background(Color(.controlBackgroundColor))
+        .background(Color.cardSurface)
     }
 
     // MARK: - Header

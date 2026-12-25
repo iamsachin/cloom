@@ -4,6 +4,7 @@ import Foundation
 enum UserDefaultsKeys {
     // MARK: - App
     static let appearanceMode = "appearanceMode"
+    static let sidebarCollapsed = "sidebarCollapsed"
     static let libraryViewStyle = "libraryViewStyle"
     static let notificationsEnabled = "notificationsEnabled"
     static let openLibraryAfterRecording = "openLibraryAfterRecording"

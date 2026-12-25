@@ -42,14 +42,6 @@ extension LibrarySidebarView {
         }
     }
 
-    func moveVideos(ids: [String], to folder: FolderRecord?) {
-        let idSet = Set(ids)
-        for video in allVideos where idSet.contains(video.id) {
-            video.folder = folder
-        }
-        do { try modelContext.save() } catch { logger.error("Failed to save: \(error)") }
-    }
-
     func performDeleteTag() {
         guard let tag = tagToDelete else { return }
         // Remove tag from all videos

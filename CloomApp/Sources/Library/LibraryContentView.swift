@@ -38,9 +38,10 @@ struct LibraryContentView: View {
     // MARK: - Body
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            header
             if filteredVideos.isEmpty && !PostRecordingTracker.shared.isProcessing {
-                emptyState
+                emptyState.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 switch navigationState.viewStyle {
                 case .grid:
@@ -53,8 +54,6 @@ struct LibraryContentView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: navigationState.viewStyle)
-        .navigationTitle(navigationTitle)
-        .searchable(text: $searchText, prompt: "Search videos...")
         .onChange(of: searchText) { _, newValue in
             searchDebounceTask?.cancel()
             searchDebounceTask = Task {
@@ -63,7 +62,6 @@ struct LibraryContentView: View {
                 debouncedSearchText = newValue
             }
         }
-        .toolbar { toolbarContent }
         .safeAreaInset(edge: .bottom, spacing: 0) { jobBar }
         .onChange(of: filteredVideos.map(\.id)) { _, visible in
             // Never act on videos that are no longer shown

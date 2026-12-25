@@ -35,6 +35,7 @@ struct CloomApp: App {
                     GIDSignIn.sharedInstance.handle(url)
                 }
         }
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1100, height: 700)
 
         Window("About Cloom", id: "about") {
@@ -203,15 +204,8 @@ private struct OpenAboutButton: View {
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Apply saved appearance mode
-        let mode = UserDefaults.standard.string(forKey: UserDefaultsKeys.appearanceMode) ?? "system"
-        switch mode {
-        case "light":
-            NSApp.appearance = NSAppearance(named: .aqua)
-        case "dark":
-            NSApp.appearance = NSAppearance(named: .darkAqua)
-        default:
-            break
-        }
+        let saved = UserDefaults.standard.string(forKey: UserDefaultsKeys.appearanceMode) ?? ""
+        AppearanceMode(rawValue: saved)?.apply()
 
         // Google session restored lazily — see GoogleAuthService.restoreSessionIfNeeded()
 

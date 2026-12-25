@@ -44,7 +44,7 @@ struct TranscriptPanelView: View {
                 }
             }
         }
-        .background(Color(.controlBackgroundColor))
+        .background(Color.cardSurface)
     }
 
     @ViewBuilder

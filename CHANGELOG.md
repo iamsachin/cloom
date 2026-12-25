@@ -5,6 +5,17 @@ All notable changes to Cloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Recording now** — the sidebar shows the running recording with its time, or the video being saved.
+- **Activity chart** — minutes recorded per day over the last four weeks, at the bottom of the sidebar.
+
+### Changed
+- **New library layout** — a sidebar that shrinks to icons (⌃⌘S), and the page as a rounded card with a large title. Search, sort, filter, view and Record are in the page; the editor opens in the same card.
+- Date filter is now Today, 7d, 30d and All time, always in view. It replaces This Week, This Month and Last 3 Months.
+- Features and Settings open from the sidebar. The library size is no longer shown there.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added

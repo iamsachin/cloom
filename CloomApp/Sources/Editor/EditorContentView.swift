@@ -31,12 +31,14 @@ struct EditorContentView: View {
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            header
+            Divider()
             if let editorState {
                 editorContent(state: editorState)
             } else if let video, !FileManager.default.fileExists(atPath: video.filePath) {
                 MissingVideoView(video: video, onLocated: setupEditor, onRemoved: navigationState.goBackToLibrary)
-                    .toolbar { backButton }
+                    .frame(maxHeight: .infinity)
             } else if video != nil {
                 ProgressView("Loading editor...")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -128,21 +130,6 @@ struct EditorContentView: View {
             if !isTranscribing { state.loadTranscript() }
         }
         .editorKeyboardShortcuts(state: state, cutMarkInMs: $cutMarkInMs)
-        .navigationTitle(state.videoRecord.title)
-        .toolbar {
-            backButton
-            ToolbarItemGroup(placement: .primaryAction) {
-                EditorFileMenu(video: state.videoRecord, showThumbnailPicker: $showThumbnailPicker)
-                Button("Share…", systemImage: "square.and.arrow.up") { showExportSheet = true }
-                    .labelStyle(.titleAndIcon)
-                    .buttonStyle(.glassProminent)
-                    .help("Export, share or upload the video with your edits")
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button(showPanel ? "Hide Panel" : "Show Panel", systemImage: "sidebar.trailing") { showPanel.toggle() }
-                    .help(showPanel ? "Hide the panel" : "Show transcript, notes, blur and info")
-            }
-        }
         .sheet(isPresented: $showExportSheet) {
             EditorExportView(editorState: state)
         }
@@ -154,16 +141,34 @@ struct EditorContentView: View {
         }
     }
 
-    private var backButton: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Button {
-                editorState?.player.pause()
-                navigationState.goBack()
-            } label: {
-                Label("Back", systemImage: "chevron.left")
+    private var backButton: some View {
+        Button {
+            editorState?.player.pause()
+            navigationState.goBack()
+        } label: {
+            Image(systemName: "chevron.left").frame(width: 16, height: 16)
+        }
+        .buttonStyle(.hover)
+        .keyboardShortcut("[", modifiers: .command)
+        .help("Back (⌘[)")
+        .accessibilityLabel("Back")
+    }
+
+    private var header: some View {
+        PageHeader(title: video?.title ?? "", leading: { backButton }) {
+            if let state = editorState {
+                EditorFileMenu(video: state.videoRecord, showThumbnailPicker: $showThumbnailPicker)
+                    .menuIndicator(.hidden)
+                Button("Share…", systemImage: "square.and.arrow.up") { showExportSheet = true }
+                    .buttonStyle(.glassProminent)
+                    .help("Export, share or upload the video with your edits")
+                Button { showPanel.toggle() } label: {
+                    Image(systemName: "sidebar.trailing").frame(width: 16, height: 16)
+                }
+                .buttonStyle(.hover)
+                .help(showPanel ? "Hide the panel" : "Show transcript, notes, blur and info")
+                .accessibilityLabel(showPanel ? "Hide Panel" : "Show Panel")
             }
-            .keyboardShortcut("[", modifiers: .command)
-            .help("Back (⌘[)")
         }
     }
 

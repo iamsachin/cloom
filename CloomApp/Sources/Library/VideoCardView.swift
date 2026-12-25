@@ -119,7 +119,7 @@ struct VideoCardView: View {
             .padding(.bottom, 10)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(.background, in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.cardSurface, in: RoundedRectangle(cornerRadius: 10))
         .shadow(color: isHovered ? .cardShadowHover : .cardShadow, radius: isHovered ? 4 : 2, y: isHovered ? 2 : 1)
         .brightness(isHovered ? 0.02 : 0)
         .animation(.easeOut(duration: 0.15), value: isHovered)

@@ -31,7 +31,7 @@ struct EditorSidePanel: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .frame(width: 310)
-        .background(Color(.controlBackgroundColor))
+        .background(Color.cardSurface)
         .onChange(of: tab) { if tab != .blur { isDrawingBlur = false } }
     }
 

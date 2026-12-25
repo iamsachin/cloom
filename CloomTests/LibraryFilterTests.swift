@@ -85,53 +85,60 @@ struct TranscriptFilterTests {
 
 @Suite("DateRangeFilter")
 struct DateRangeFilterTests {
+    private let calendar = Calendar.current
+    private var now: Date { calendar.date(from: DateComponents(year: 2026, month: 3, day: 15, hour: 14))! }
+
+    private func matches(_ filter: DateRangeFilter, daysAgo: Int, hour: Int = 0) -> Bool {
+        let day = calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now))!
+        return filter.matches(day.addingTimeInterval(Double(hour) * 3600), now: now, calendar: calendar)
+    }
 
     @Test func allMatchesEverything() {
-        let ancient = Date.distantPast
-        let future = Date.distantFuture
-        #expect(DateRangeFilter.all.matches(ancient) == true)
-        #expect(DateRangeFilter.all.matches(future) == true)
+        #expect(DateRangeFilter.all.matches(.distantPast))
+        #expect(DateRangeFilter.all.matches(.distantFuture))
     }
 
-    @Test func todayMatchesNow() {
-        #expect(DateRangeFilter.today.matches(Date.now) == true)
+    @Test func todayStartsAtMidnight() {
+        #expect(matches(.today, daysAgo: 0))
+        #expect(!matches(.today, daysAgo: 1, hour: 22))
     }
 
-    @Test func todayRejectsYesterday() {
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date.now)!
-        #expect(DateRangeFilter.today.matches(yesterday) == false)
+    @Test func periodsCountWholeDaysIncludingToday() {
+        #expect(matches(.last7Days, daysAgo: 6))
+        #expect(!matches(.last7Days, daysAgo: 7, hour: 22))
+        #expect(matches(.last30Days, daysAgo: 29))
+        #expect(!matches(.last30Days, daysAgo: 30, hour: 22))
+    }
+}
+
+// MARK: - Sidebar Chart Tests
+
+@Suite("RecordingActivity")
+struct RecordingActivityTests {
+    private let calendar = Calendar.current
+    private var now: Date { calendar.date(from: DateComponents(year: 2026, month: 3, day: 15, hour: 14))! }
+
+    @Test func addsUpEachDayAndIgnoresOlderOnes() {
+        let day = { (n: Int) in calendar.date(byAdding: .day, value: -n, to: now)! }
+        let activity = RecordingActivity(
+            recordings: [(now, 60_000), (now, 30_000), (day(27), 5_000), (day(28), 999_000)],
+            now: now, calendar: calendar
+        )
+        #expect(activity.days.count == 28)
+        #expect(activity.days.last?.durationMs == 90_000)
+        #expect(activity.days.first?.durationMs == 5_000)
+        #expect(activity.totalMs == 95_000)
+        #expect(activity.highestMs == 90_000)
     }
 
-    @Test func thisWeekMatchesNow() {
-        #expect(DateRangeFilter.thisWeek.matches(Date.now) == true)
+    @Test func emptyLibraryHasNoZeroHeight() {
+        #expect(RecordingActivity(recordings: []).highestMs == 1)
     }
 
-    @Test func thisWeekRejectsDistantPast() {
-        let longAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date.now)!
-        #expect(DateRangeFilter.thisWeek.matches(longAgo) == false)
-    }
-
-    @Test func thisMonthMatchesNow() {
-        #expect(DateRangeFilter.thisMonth.matches(Date.now) == true)
-    }
-
-    @Test func thisMonthRejectsTwoMonthsAgo() {
-        let twoMonthsAgo = Calendar.current.date(byAdding: .month, value: -2, to: Date.now)!
-        #expect(DateRangeFilter.thisMonth.matches(twoMonthsAgo) == false)
-    }
-
-    @Test func last3MonthsMatchesRecentDate() {
-        let oneMonthAgo = Calendar.current.date(byAdding: .month, value: -1, to: Date.now)!
-        #expect(DateRangeFilter.last3Months.matches(oneMonthAgo) == true)
-    }
-
-    @Test func last3MonthsRejectsOldDate() {
-        let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date.now)!
-        #expect(DateRangeFilter.last3Months.matches(sixMonthsAgo) == false)
-    }
-
-    @Test func allCasesCount() {
-        #expect(DateRangeFilter.allCases.count == 5)
+    @Test func labels() {
+        #expect(RecordingActivity.label(ms: 45_000) == "45s")
+        #expect(RecordingActivity.label(ms: 720_000) == "12m")
+        #expect(RecordingActivity.label(ms: 3_900_000) == "1h 5m")
     }
 }
 
